@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Logsheet PDTR &amp; AMR by OoZ</title>
+  <meta name="theme-color" content="#08121e">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Logsheet%20PDTR%20%26%20AMR%20by%20OoZ%22%2C%22short_name%22%3A%22PDTR%20%26%20AMR%20OoZ%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2308121e%22%2C%22theme_color%22%3A%22%2308121e%22%7D">
+
+  <!-- Firebase App & Realtime Database Compat SDKs (10.13.1) -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-base: #08121e;
+      --bg-surface: #0c1828;
+      --bg-card: #0f1d2f;
+      --bg-input: #07101b;
+      --border: #1e3148;
+      --border-focus: #06b6d4;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #06b6d4;
+      --cyan-dim: rgba(6, 182, 212, 0.14);
+      --gold: #eab308;
+      --gold-dim: rgba(234, 179, 8, 0.15);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.15);
+      --indigo: #818cf8;
+      --indigo-dim: rgba(129, 140, 248, 0.15);
+      --rose: #ef4444;
+      --rose-dim: rgba(239, 68, 68, 0.15);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 2-Second Full-Screen Splash Screen */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: radial-gradient(circle at 50% 42%, #132338 0%, #08121e 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    .splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo-wrap {
+      width: 168px;
+      height: 168px;
+      border-radius: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+      animation: splashZoomIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards, splashGlow 2s ease-in-out infinite;
+    }
+    .splash-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 34px;
+      display: block;
+    }
+    .splash-logo-fallback {
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+    .splash-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #f8fafc 0%, #eab308 55%, #f8fafc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+    .splash-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      max-width: 340px;
+      line-height: 1.45;
+      margin-bottom: 22px;
+    }
+    .splash-progress-track {
+      width: 220px;
+      max-width: 78vw;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+      border: 1px solid rgba(234, 179, 8, 0.25);
+    }
+    .splash-progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #eab308 0%, #06b6d4 100%);
+      animation: splashProgress 2s linear forwards;
+    }
+    @keyframes splashZoomIn {
+      from { transform: scale(0.76); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes splashGlow {
+      0%, 100% { filter: drop-shadow(0 0 14px rgba(234, 179, 8, 0.28)) drop-shadow(0 0 28px rgba(6, 182, 212, 0.14)); }
+      50% { filter: drop-shadow(0 0 22px rgba(234, 179, 8, 0.48)) drop-shadow(0 0 38px rgba(6, 182, 212, 0.28)); }
+    }
+    @keyframes splashProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    /* Full-Screen Dark SCADA Login Overlay (NO password hints) */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at 50% 15%, rgba(6, 182, 212, 0.14), transparent 55%), #08121e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan);
+      border-radius: 16px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .login-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+    }
+    .login-brand h1 { font-size: 18px; font-weight: 800; color: var(--text-main); letter-spacing: 0.2px; }
+    .login-brand p { font-size: 11.5px; color: var(--text-muted); }
+    .login-error {
+      background: var(--rose-dim);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .login-error.show { display: block; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 40px; }
+    .pw-eye-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pw-eye-btn:hover { color: var(--cyan); }
+
+    /* App Shell */
+    .app-shell {
+      width: 100%;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-base);
+      transition: max-width 0.2s ease;
+    }
+    .app-shell.locked { display: none; }
+
+    body[data-view="desktop"] .app-shell {
+      max-width: 1440px;
+      padding-bottom: 24px;
+    }
+    body[data-view="mobile"] { background: #050b14; }
+    body[data-view="mobile"] .app-shell {
+      max-width: 480px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding-bottom: 78px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      background: rgba(12, 24, 40, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--cyan); flex-shrink: 0;
+    }
+    .brand-text h1 { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-text p { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 8px 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Mode Switcher */
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--cyan); color: #08121e; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.3px;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .badge-ok { background: var(--emerald-dim); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .badge-warn { background: var(--gold-dim); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }
+    .badge-crit { background: var(--rose-dim); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .badge-info { background: var(--cyan-dim); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); }
+    .badge-admin { background: var(--gold-dim); color: #fde047; border: 1px solid rgba(234,179,8,0.45); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Desktop Top Navigation Tabs */
+    .top-nav {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      overflow-x: auto;
+    }
+    body[data-view="mobile"] .top-nav { display: none; }
+    .top-tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 11px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-tab-btn:hover { color: var(--text-main); }
+    .top-tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+
+    /* Mobile Bottom Navigation Bar */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 50;
+      background: rgba(12, 24, 40, 0.98);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    body[data-view="mobile"] .bottom-nav { display: grid; }
+    .bottom-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 5px 2px;
+      font-family: var(--font-sans);
+      font-size: 10.5px; font-weight: 600;
+      cursor: pointer;
+    }
+    .bottom-tab-btn svg { width: 20px; height: 20px; }
+    .bottom-tab-btn.active { color: var(--cyan); }
+
+    /* Layout */
+    .container { padding: 14px; flex: 1; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.15s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; align-items: flex-start;
+      justify-content: space-between; gap: 8px; margin-bottom: 10px;
+    }
+    .card-title { font-size: 13.5px; font-weight: 700; color: var(--text-main); }
+    .card-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* RTDB Error Banner */
+    .rtdb-alert {
+      background: var(--rose-dim);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .rtdb-alert.show { display: flex; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; gap: 10px; }
+    body[data-view="desktop"] .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    body[data-view="mobile"] .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .kpi-card.amr-accent { border-top: 3px solid var(--gold); }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .kpi-label { font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .kpi-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
+    .kpi-unit { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+    .kpi-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+
+    /* Charts Grid */
+    .charts-grid { display: grid; gap: 12px; }
+    body[data-view="desktop"] .charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body[data-view="desktop"] .chart-span-2 { grid-column: 1 / -1; }
+    body[data-view="mobile"] .charts-grid { grid-template-columns: 1fr; }
+    .chart-wrap { position: relative; width: 100%; height: 225px; }
+    .chart-wrap canvas { display: block; width: 100%; height: 100%; }
+    .chart-tooltip {
+      position: absolute; pointer-events: none;
+      background: rgba(8, 18, 30, 0.96);
+      border: 1px solid var(--cyan);
+      border-radius: 6px; padding: 6px 9px;
+      font-family: var(--font-mono); font-size: 10.5px;
+      color: var(--text-main); z-index: 15; display: none;
+      white-space: nowrap; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 10.5px; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch { width: 11px; height: 3px; border-radius: 2px; display: inline-block; }
+    .swatch-box { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-input);
+      color: var(--text-main); font-family: var(--font-sans);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      touch-action: manipulation; white-space: nowrap;
+    }
+    .btn:hover { background: #162a42; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; }
+    .btn-xs { padding: 4px 8px; font-size: 10.5px; }
+    .btn-primary { background: #0891b2; border-color: var(--cyan); color: #fff; }
+    .btn-primary:hover { background: #0e7490; }
+    .btn-success { background: var(--emerald-dim); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+    .btn-gold { background: var(--gold-dim); border-color: rgba(234,179,8,0.45); color: #fde047; }
+    .btn-danger { background: var(--rose-dim); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+
+    .date-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    /* SCADA SVG */
+    .scada-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .scada-slider-wrap {
+      display: flex; align-items: center; gap: 8px; flex: 1; min-width: 190px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 5px 10px;
+    }
+    .scada-slider-wrap input[type="range"] { flex: 1; accent-color: var(--cyan); cursor: pointer; }
+    .scada-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      background: radial-gradient(circle at 50% 0%, rgba(6,182,212,0.08), transparent 65%), #060d18;
+      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px;
+    }
+    .scada-svg { display: block; width: 100%; min-width: 800px; height: auto; }
+    .scada-flow { fill: none; stroke-dasharray: 8 8; animation: scadaFlow 1.2s linear infinite; }
+    .scada-flow.slow { animation-duration: 1.9s; }
+    .scada-flow.fast { animation-duration: 0.45s; }
+    .scada-flow.paused { animation: none; stroke-dasharray: 4 6; opacity: 0.35; }
+    @keyframes scadaFlow { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
+    @keyframes pulseCrit { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    .trafo-crit { animation: pulseCrit 1s ease-in-out infinite; }
+    .cap-led { transition: fill 0.2s ease; }
+
+    /* Hour Strip */
+    .hour-strip {
+      display: flex; gap: 7px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      padding: 2px 2px 6px; scrollbar-width: none;
+    }
+    .hour-strip::-webkit-scrollbar { display: none; }
+    .hour-pill {
+      flex: 0 0 auto;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 7px 12px; border-radius: 10px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      color: var(--text-muted); font-family: var(--font-mono);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .hour-pill .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); }
+    .hour-pill.filled .status-dot { background: var(--emerald); }
+    .hour-pill.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--text-main); }
+
+    /* Mobile Segmented Toggle */
+    .mobile-panel-toggle {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    body[data-view="mobile"] .mobile-panel-toggle { display: grid; }
+    .panel-toggle-btn {
+      padding: 9px 4px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--bg-input);
+      color: var(--text-muted); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .panel-toggle-btn.active-p1 { background: var(--emerald-dim); border-color: var(--emerald); color: #6ee7b7; }
+    .panel-toggle-btn.active-p2 { background: var(--indigo-dim); border-color: var(--indigo); color: #c7d2fe; }
+    .panel-toggle-btn.active-amr { background: var(--gold-dim); border-color: var(--gold); color: #fde047; }
+
+    /* Input Panels Grid */
+    .input-panels-grid { display: grid; gap: 14px; }
+    body[data-view="desktop"] .input-panels-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body[data-view="desktop"] .unit-card-amr { grid-column: 1 / -1; }
+    body[data-view="mobile"] .input-panels-grid { grid-template-columns: 1fr; }
+    body[data-view="mobile"] .unit-form-card.mobile-hidden { display: none; }
+
+    .unit-card-p1 { border-top: 3px solid var(--emerald); }
+    .unit-card-p2 { border-top: 3px solid var(--indigo); }
+    .unit-card-amr { border-top: 3px solid var(--gold); }
+
+    .input-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .input-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .amr-fields-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body[data-view="desktop"] .amr-fields-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 10.5px; color: var(--text-muted); font-weight: 700; }
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 10px;
+      outline: none;
+    }
+    .field input[type="number"] {
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: right;
+    }
+    .field input:focus, .field select:focus { border-color: var(--border-focus); box-shadow: 0 0 0 2px rgba(6,182,212,0.18); }
+
+    .calc-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      margin-top: 8px; padding: 7px 9px; border-radius: 8px;
+      background: rgba(7, 16, 27, 0.85); border: 1px solid rgba(30, 49, 72, 0.9);
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    .section-sep { border-top: 1px solid rgba(30, 49, 72, 0.75); padding-top: 10px; margin-top: 10px; }
+
+    /* Cap Bank Individual Multi-Select Step Grid */
+    .step-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    @media (min-width: 540px) {
+      body[data-view="desktop"] .step-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    .step-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px 4px; border-radius: 9px;
+      border: 1.5px solid var(--border); background: var(--bg-input);
+      color: var(--text-muted); font-family: var(--font-mono);
+      cursor: pointer; touch-action: manipulation;
+    }
+    .step-btn .s-num { font-size: 11.5px; font-weight: 700; }
+    .step-btn .s-st { font-size: 9px; font-weight: 700; }
+    .step-btn.on-p1 { background: var(--emerald-dim); border-color: var(--emerald); color: #34d399; }
+    .step-btn.on-p2 { background: var(--indigo-dim); border-color: var(--indigo); color: #a5b4fc; }
+
+    /* Analysis Grid */
+    .analysis-grid { display: grid; gap: 12px; }
+    body[data-view="desktop"] .analysis-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body[data-view="mobile"] .analysis-grid { grid-template-columns: 1fr; }
+    .analysis-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 13px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .analysis-card p { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; }
+
+    /* History, User Mgmt & RTDB Config */
+    .history-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+    }
+    .history-item.current { border-color: var(--cyan); background: rgba(6,182,212,0.06); }
+
+    .admin-only.hidden { display: none !important; }
+    .user-form-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr;
+      margin-bottom: 12px;
+    }
+    body[data-view="desktop"] .user-form-grid {
+      grid-template-columns: 1fr 1.2fr 0.8fr 1fr auto;
+      align-items: end;
+    }
+    .rtdb-config-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr;
+    }
+    body[data-view="desktop"] .rtdb-config-grid {
+      grid-template-columns: 1.5fr 1fr 1fr;
+    }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+      font-size: 12px;
+    }
+    .user-table th, .user-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .user-table th {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      background: var(--bg-input);
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .c-ok { color: #34d399; }
+    .c-warn { color: #facc15; }
+    .c-crit { color: #f87171; }
+    .c-cyan { color: #22d3ee; }
+    .c-muted { color: var(--text-muted); }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      display: none; align-items: center; justify-content: center; z-index: 250; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); max-width: 400px; width: 100%; padding: 18px;
+    }
+    .modal h3 { font-size: 15px; margin-bottom: 6px; }
+    .modal p { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .toast {
+      position: fixed; bottom: 82px; left: 50%; transform: translate(-50%, 10px);
+      background: #0f1d2f; border: 1px solid var(--cyan);
+      color: var(--text-main); padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; z-index: 300;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .print-header { display: none; }
+    @media print {
+      body, body[data-view="mobile"] { background: #fff !important; color: #000 !important; }
+      .splash-screen, .login-overlay { display: none !important; }
+      .app-shell { display: block !important; max-width: 100% !important; box-shadow: none !important; border: none !important; padding-bottom: 0 !important; }
+      .topbar, .top-nav, .bottom-nav, .no-print, .toast, .modal-backdrop, .rtdb-alert { display: none !important; }
+      .print-header { display: block !important; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+      .tab-panel { display: block !important; page-break-after: always; }
+      .card, .kpi-card, .analysis-card { background: #fff !important; border-color: #cbd5e1 !important; color: #000 !important; }
+      .kpi-val, .card-title, .analysis-card p { color: #000 !important; }
+    }
+  </style>
+</head>
+<body data-view="desktop">
+
+  <!-- 2-Second Full-Screen Splash Screen -->
+  <div id="splashScreen" class="splash-screen" role="status" aria-label="Memuat Logsheet PDTR &amp; AMR by OoZ">
+    <div class="splash-logo-wrap">
+      <img
+        src="logo OoZ.webp"
+        alt="Logo OoZ"
+        class="splash-logo-img"
+        onerror="this.style.display='none';var fb=document.getElementById('splashLogoFallback');if(fb)fb.style.display='block';"
+      >
+      <svg id="splashLogoFallback" class="splash-logo-fallback" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="oozGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f3dca6"/>
+            <stop offset="50%" stop-color="#eab308"/>
+            <stop offset="100%" stop-color="#c69c53"/>
+          </linearGradient>
+        </defs>
+        <rect x="14" y="14" width="172" height="172" rx="40" fill="#0f1d2f" stroke="url(#oozGold)" stroke-width="3.5"/>
+        <path d="M72 95 L72 62 L94 48 L94 98 M102 98 L102 42 L128 60 L128 96" fill="none" stroke="url(#oozGold)" stroke-width="4.5" stroke-linejoin="round"/>
+        <circle cx="68" cy="118" r="27" fill="none" stroke="url(#oozGold)" stroke-width="7"/>
+        <circle cx="100" cy="118" r="14" fill="#0f1d2f" stroke="url(#oozGold)" stroke-width="5.5"/>
+        <path d="M116 94 L156 94 L118 144 L158 144" fill="none" stroke="url(#oozGold)" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+      </svg>
+    </div>
+    <div class="splash-title">Logsheet PDTR &amp; AMR by OoZ</div>
+    <div class="splash-sub">Monitoring Sistem Kelistrikan 2x Trafo 800 kVA &amp; PLN 1.380 kVA</div>
+    <div class="splash-progress-track">
+      <div class="splash-progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Dark SCADA Login Overlay (NO password hints) -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <h1>Logsheet PDTR &amp; AMR by OoZ</h1>
+        <p>Masuk dengan User ID &amp; Password Anda</p>
+      </div>
+
+      <div id="loginError" class="login-error" role="alert">User ID atau Password salah.</div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field" style="margin-bottom:12px;">
+          <label for="loginUserId">User ID</label>
+          <input type="text" id="loginUserId" placeholder="Masukkan User ID" required autocomplete="off">
+        </div>
+        <div class="field" style="margin-bottom:18px;">
+          <label for="loginPassword">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="loginPassword" placeholder="Masukkan Password" required autocomplete="off">
+            <button type="button" id="btnToggleLoginPw" class="pw-eye-btn" aria-label="Tampilkan Password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;font-size:13.5px;font-weight:700;">Masuk Sistem</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="app-shell locked">
+    <div class="print-header">
+      <h2>Logsheet PDTR &amp; AMR by OoZ</h2>
+      <p>2x Trafo 800 kVA | Kontrak PLN 1.380 kVA | 2x Cap Bank 600 kVAR / 525 V (12 Step) | Tanggal: <span id="printDateLabel">-</span></p>
+    </div>
+
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Logsheet PDTR &amp; AMR by OoZ</h1>
+          <p>2x Trafo 800 kVA &bull; PLN 1.380 kVA &bull; Cap Bank 600 kVAR / 525 V</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <input type="date" id="dateSelector" class="date-input" aria-label="Pilih tanggal">
+        <div class="mode-switch" role="group" aria-label="Mode Tampilan">
+          <button type="button" id="btnModeDesktop" class="mode-btn">Desktop</button>
+          <button type="button" id="btnModeMobile" class="mode-btn">Mobile</button>
+        </div>
+        <div class="user-chip" id="headerUserChip">
+          <span id="headerUserName">-</span>
+          <span id="headerRoleBadge" class="badge badge-info">USER</span>
+        </div>
+        <button type="button" id="btnLogout" class="btn btn-sm btn-danger">Logout</button>
+        <span id="netBadge" class="badge badge-warn" title="Status koneksi Firebase RTDB"><span class="dot"></span><span id="netText">OFFLINE QUEUED</span></span>
+      </div>
+    </header>
+
+    <!-- Desktop Top Navigation Tabs -->
+    <nav class="top-nav" role="tablist" aria-label="Navigasi Desktop">
+      <button type="button" class="top-tab-btn active" data-tab="home">Home</button>
+      <button type="button" class="top-tab-btn" data-tab="input">Input</button>
+      <button type="button" class="top-tab-btn" data-tab="analysis">Analisa</button>
+      <button type="button" class="top-tab-btn" data-tab="history">Riwayat</button>
+    </nav>
+
+    <main class="container">
+      <!-- RTDB Error Banner -->
+      <div id="rtdbAlert" class="rtdb-alert" role="alert">
+        <span id="rtdbAlertText">RTDB Error</span>
+        <button type="button" id="btnDismissRtdbErr" class="btn btn-xs">Tutup</button>
+      </div>
+
+      <!-- TAB 1: HOME -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="stack">
+
+          <!-- 4 KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Total Beban (Terakhir)</span><span id="kpiLoadBadge" class="badge badge-info">KOSONG</span></div>
+              <div class="kpi-val"><span id="kpiTotalKva">—</span> <span class="kpi-unit">kVA</span></div>
+              <div class="kpi-meta">Total kW: <span id="kpiTotalKw">—</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Total &Delta; kWh (PDTR)</span><span id="kpiKwhBadge" class="badge badge-info">KOSONG</span></div>
+              <div class="kpi-val"><span id="kpiTotalKwh">—</span> <span class="kpi-unit">kWh</span></div>
+              <div class="kpi-meta">P1: <span id="kpiKwhP1">—</span> &bull; P2: <span id="kpiKwhP2">—</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top"><span class="kpi-label">Utilisasi PLN (1.380 kVA)</span><span id="kpiPlnBadge" class="badge badge-info">KOSONG</span></div>
+              <div class="kpi-val"><span id="kpiPlnPct">—</span></div>
+              <div class="kpi-meta">Puncak: <span id="kpiPeakHour">—</span> &bull; Avg PF: <span id="kpiAvgPf">—</span></div>
+            </div>
+            <div class="kpi-card amr-accent">
+              <div class="kpi-top"><span class="kpi-label">Ringkasan AMR PLN</span><span id="kpiAmrBadge" class="badge badge-info">KOSONG</span></div>
+              <div class="kpi-val"><span id="kpiAmrKwh">—</span> <span class="kpi-unit">kWh</span></div>
+              <div class="kpi-meta">kVArh: <span id="kpiAmrKvarh">—</span> &bull; Cos &phi;: <span id="kpiAmrCos">—</span></div>
+            </div>
+          </div>
+
+          <!-- Interactive Animated Single-Line SCADA SVG -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Single-Line Diagram SCADA (Cubicle MV 20 kV / AMR PLN &rarr; 2&times; Trafo 800 kVA &rarr; 2&times; Panel PDTR)</div>
+                <div class="card-sub">Thermal glow trafo, pembacaan live AMR PLN (Cos &phi; &amp; kWh), V<sub>RS</sub>/V<sub>ST</sub>/V<sub>TR</sub>, dan 12 LED Cap Bank tepat di nomor step aktif.</div>
+              </div>
+              <span id="scadaModeBadge" class="badge badge-info">DATA LOGSHEET</span>
+            </div>
+
+            <div class="scada-controls no-print">
+              <button type="button" id="btnScadaPlay" class="btn btn-primary btn-sm">&#9654; Simulasi 24 Jam</button>
+              <div class="scada-slider-wrap">
+                <span style="font-size:11px;color:var(--text-muted);">Jam:</span>
+                <input type="range" id="scadaSlider" min="0" max="11" step="1" value="4">
+                <span id="scadaHourLbl" class="mono c-cyan" style="font-size:12px;font-weight:700;">08:00</span>
+              </div>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                <input type="checkbox" id="scadaDemoToggle" style="accent-color:#eab308;"> Demo Beban
+              </label>
+            </div>
+
+            <div class="scada-wrap">
+              <svg class="scada-svg" viewBox="0 0 920 465" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Single-Line Diagram SCADA PDTR dan AMR PLN">
+                <!-- Cubicle MV 20 kV + Live AMR -->
+                <rect x="120" y="10" width="680" height="92" rx="10" fill="#0f1d2f" stroke="#2c4460" stroke-width="1.5"/>
+                <text x="460" y="28" text-anchor="middle" fill="#22d3ee" font-size="11" font-weight="700" letter-spacing="0.6">CUBICLE MV 20 kV &amp; AMR PLN — KONTRAK 1.380 kVA</text>
+
+                <rect x="140" y="38" width="175" height="54" rx="6" fill="#07101b" stroke="#06b6d4"/>
+                <text x="227" y="54" text-anchor="middle" fill="#94a3b8" font-size="9.5">INCOMING PLN</text>
+                <text id="scadaPlnTot" x="227" y="72" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">0 kVA (0%)</text>
+                <text id="scadaPlnStatus" x="227" y="85" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9" font-weight="700">STANDBY</text>
+
+                <rect x="345" y="38" width="230" height="54" rx="6" fill="#07101b" stroke="#eab308"/>
+                <text x="460" y="53" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="700">METER AMR PLN (LIVE)</text>
+                <text id="scadaAmrCos" x="460" y="69" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Cos φ: — &bull; kVArh: —</text>
+                <text id="scadaAmrTot" x="460" y="84" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="10" font-weight="700">Total kWh: —</text>
+
+                <rect x="605" y="38" width="175" height="54" rx="6" fill="#07101b" stroke="#475569"/>
+                <text x="692" y="54" text-anchor="middle" fill="#94a3b8" font-size="9.5">OUTGOING VCB 1 &amp; 2</text>
+                <text x="692" y="75" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">CLOSED &bull; 20 kV</text>
+
+                <line x1="315" y1="65" x2="345" y2="65" stroke="#1e293b" stroke-width="4"/>
+                <line id="flowBusIn" class="scada-flow paused" x1="315" y1="65" x2="345" y2="65" stroke="#06b6d4" stroke-width="2.5"/>
+                <line x1="575" y1="65" x2="605" y2="65" stroke="#1e293b" stroke-width="4"/>
+                <line id="flowBusOut" class="scada-flow paused" x1="575" y1="65" x2="605" y2="65" stroke="#06b6d4" stroke-width="2.5"/>
+
+                <path d="M 650 92 L 650 116 L 230 116 L 230 144" fill="none" stroke="#1e293b" stroke-width="4"/>
+                <path id="flowF1" class="scada-flow paused" d="M 650 92 L 650 116 L 230 116 L 230 144" stroke="#10b981" stroke-width="2.6"/>
+                <path d="M 715 92 L 715 116 L 690 116 L 690 144" fill="none" stroke="#1e293b" stroke-width="4"/>
+                <path id="flowF2" class="scada-flow paused" d="M 715 92 L 715 116 L 690 116 L 690 144" stroke="#818cf8" stroke-width="2.6"/>
+
+                <!-- Trafo 1 -->
+                <g transform="translate(140, 144)">
+                  <rect id="t1Glow" x="14" y="0" width="152" height="84" rx="12" fill="rgba(16,185,129,0.08)" stroke="#10b981" stroke-width="1.6"/>
+                  <circle cx="77" cy="41" r="19" fill="none" stroke="#e2e8f0" stroke-width="2.2"/>
+                  <circle cx="103" cy="41" r="19" fill="none" stroke="#06b6d4" stroke-width="2.2"/>
+                  <text x="90" y="15" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="700">TRAFO 1 &bull; 800 kVA</text>
+                  <text id="t1Pct" x="90" y="74" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">0.0% (0 kVA)</text>
+                </g>
+
+                <!-- Trafo 2 -->
+                <g transform="translate(600, 144)">
+                  <rect id="t2Glow" x="14" y="0" width="152" height="84" rx="12" fill="rgba(129,140,248,0.08)" stroke="#818cf8" stroke-width="1.6"/>
+                  <circle cx="77" cy="41" r="19" fill="none" stroke="#e2e8f0" stroke-width="2.2"/>
+                  <circle cx="103" cy="41" r="19" fill="none" stroke="#818cf8" stroke-width="2.2"/>
+                  <text x="90" y="15" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="700">TRAFO 2 &bull; 800 kVA</text>
+                  <text id="t2Pct" x="90" y="74" text-anchor="middle" fill="#a5b4fc" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">0.0% (0 kVA)</text>
+                </g>
+
+                <line x1="230" y1="228" x2="230" y2="258" stroke="#1e293b" stroke-width="4"/>
+                <line id="flowL1" class="scada-flow paused" x1="230" y1="228" x2="230" y2="258" stroke="#10b981" stroke-width="2.6"/>
+                <line x1="690" y1="228" x2="690" y2="258" stroke="#1e293b" stroke-width="4"/>
+                <line id="flowL2" class="scada-flow paused" x1="690" y1="228" x2="690" y2="258" stroke="#818cf8" stroke-width="2.6"/>
+
+                <!-- PDTR 1 -->
+                <g transform="translate(30, 258)">
+                  <rect x="0" y="0" width="405" height="190" rx="10" fill="#0f1d2f" stroke="#10b981" stroke-width="1.6"/>
+                  <text x="16" y="21" fill="#34d399" font-size="11.5" font-weight="700">PANEL PDTR 1 (ACB CLOSED)</text>
+                  <rect x="14" y="30" width="377" height="78" rx="6" fill="#07101b" stroke="#1e3148"/>
+                  <text x="24" y="48" fill="#94a3b8" font-size="10">V (RS/ST/TR): <tspan id="scP1V3" fill="#f1f5f9" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+                  <text x="24" y="65" fill="#94a3b8" font-size="10">Vavg: <tspan id="scP1Vavg" fill="#22d3ee" font-family="ui-monospace, monospace" font-weight="700">—</tspan> &bull; Iavg: <tspan id="scP1Iavg" fill="#f1f5f9" font-family="ui-monospace, monospace">—</tspan> &bull; PF: <tspan id="scP1Pf" fill="#f1f5f9" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+                  <text x="24" y="82" fill="#94a3b8" font-size="10">kW: <tspan id="scP1Kw" fill="#34d399" font-family="ui-monospace, monospace" font-weight="700">—</tspan> &bull; kVA: <tspan id="scP1Kva" fill="#22d3ee" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+                  <text x="24" y="99" fill="#94a3b8" font-size="10">Stand kWh: <tspan id="scP1Kwh" fill="#cbd5e1" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+
+                  <rect x="14" y="116" width="377" height="62" rx="6" fill="#07101b" stroke="#1e3148"/>
+                  <text x="24" y="132" fill="#cbd5e1" font-size="9.5" font-weight="700">CAP BANK 1 — 600 kVAR / 525 V</text>
+                  <text id="scCap1Txt" x="380" y="132" text-anchor="end" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">OFF (0/12)</text>
+                  <g id="scCap1Leds" transform="translate(22, 142)"></g>
+                </g>
+
+                <!-- PDTR 2 -->
+                <g transform="translate(485, 258)">
+                  <rect x="0" y="0" width="405" height="190" rx="10" fill="#0f1d2f" stroke="#818cf8" stroke-width="1.6"/>
+                  <text x="16" y="21" fill="#a5b4fc" font-size="11.5" font-weight="700">PANEL PDTR 2 (ACB CLOSED)</text>
+                  <rect x="14" y="30" width="377" height="78" rx="6" fill="#07101b" stroke="#1e3148"/>
+                  <text x="24" y="48" fill="#94a3b8" font-size="10">V (RS/ST/TR): <tspan id="scP2V3" fill="#f1f5f9" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+                  <text x="24" y="65" fill="#94a3b8" font-size="10">Vavg: <tspan id="scP2Vavg" fill="#22d3ee" font-family="ui-monospace, monospace" font-weight="700">—</tspan> &bull; Iavg: <tspan id="scP2Iavg" fill="#f1f5f9" font-family="ui-monospace, monospace">—</tspan> &bull; PF: <tspan id="scP2Pf" fill="#f1f5f9" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+                  <text x="24" y="82" fill="#94a3b8" font-size="10">kW: <tspan id="scP2Kw" fill="#a5b4fc" font-family="ui-monospace, monospace" font-weight="700">—</tspan> &bull; kVA: <tspan id="scP2Kva" fill="#22d3ee" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+                  <text x="24" y="99" fill="#94a3b8" font-size="10">Stand kWh: <tspan id="scP2Kwh" fill="#cbd5e1" font-family="ui-monospace, monospace" font-weight="700">—</tspan></text>
+
+                  <rect x="14" y="116" width="377" height="62" rx="6" fill="#07101b" stroke="#1e3148"/>
+                  <text x="24" y="132" fill="#cbd5e1" font-size="9.5" font-weight="700">CAP BANK 2 — 600 kVAR / 525 V</text>
+                  <text id="scCap2Txt" x="380" y="132" text-anchor="end" fill="#a5b4fc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">OFF (0/12)</text>
+                  <g id="scCap2Leds" transform="translate(22, 142)"></g>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 6 Responsive HTML5 Canvas Charts -->
+          <div class="charts-grid">
+            <div class="card">
+              <div class="card-header"><div class="card-title">1. Beban kW / kVA vs PLN (1.380 kVA)</div></div>
+              <div class="chart-wrap"><canvas id="chartLoad"></canvas><div class="chart-tooltip"></div></div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" style="background:#06b6d4;"></span>Total kVA</span>
+                <span class="legend-item"><span class="swatch" style="background:#10b981;"></span>Total kW</span>
+                <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>PLN 1.380 kVA</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">2. Profil Tegangan 3-Fasa (V<sub>RS</sub>, V<sub>ST</sub>, V<sub>TR</sub>)</div></div>
+              <div class="chart-wrap"><canvas id="chartVoltage"></canvas><div class="chart-tooltip"></div></div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>V<sub>RS</sub></span>
+                <span class="legend-item"><span class="swatch" style="background:#eab308;"></span>V<sub>ST</sub></span>
+                <span class="legend-item"><span class="swatch" style="background:#06b6d4;"></span>V<sub>TR</sub></span>
+                <span class="legend-item"><span class="swatch" style="background:#94a3b8;"></span>361–399 V</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">3. Arus 3-Fasa Gabungan (I<sub>R</sub>, I<sub>S</sub>, I<sub>T</sub>)</div></div>
+              <div class="chart-wrap"><canvas id="chartCurrent"></canvas><div class="chart-tooltip"></div></div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Fasa R</span>
+                <span class="legend-item"><span class="swatch" style="background:#eab308;"></span>Fasa S</span>
+                <span class="legend-item"><span class="swatch" style="background:#06b6d4;"></span>Fasa T</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">4. Power Factor (Cos &phi;)</div></div>
+              <div class="chart-wrap"><canvas id="chartPf"></canvas><div class="chart-tooltip"></div></div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" style="background:#10b981;"></span>PDTR 1</span>
+                <span class="legend-item"><span class="swatch" style="background:#818cf8;"></span>PDTR 2</span>
+                <span class="legend-item"><span class="swatch" style="background:#eab308;"></span>AMR PLN</span>
+                <span class="legend-item"><span class="swatch" style="background:#ef4444;"></span>Batas 0.85</span>
+              </div>
+            </div>
+
+            <div class="card chart-span-2">
+              <div class="card-header"><div class="card-title">5. Konsumsi Energi &Delta; kWh per 2 Jam (PDTR 1 vs PDTR 2)</div></div>
+              <div class="chart-wrap"><canvas id="chartKwh"></canvas><div class="chart-tooltip"></div></div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch-box" style="background:rgba(16,185,129,0.75);"></span>&Delta; kWh PDTR 1</span>
+                <span class="legend-item"><span class="swatch-box" style="background:rgba(129,140,248,0.75);"></span>&Delta; kWh PDTR 2</span>
+                <span class="legend-item"><span class="swatch" style="background:#06b6d4;"></span>Total PDTR</span>
+              </div>
+            </div>
+
+            <div class="card chart-span-2">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">6. AMR PLN: &Delta; WBP / &Delta; LWBP / &Delta; Total kWh &amp; &Delta; kVArh per 2 Jam</div>
+                  <div class="card-sub">Perbandingan konsumsi energi aktif (WBP, LWBP, Total) dan reaktif (kVArh) meter PLN</div>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="chartAmr"></canvas><div class="chart-tooltip"></div></div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch-box" style="background:rgba(234,179,8,0.82);"></span>&Delta; WBP</span>
+                <span class="legend-item"><span class="swatch-box" style="background:rgba(6,182,212,0.8);"></span>&Delta; LWBP</span>
+                <span class="legend-item"><span class="swatch-box" style="background:rgba(239,68,68,0.8);"></span>&Delta; kVArh</span>
+                <span class="legend-item"><span class="swatch" style="background:#10b981;"></span>&Delta; Total kWh</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB 2: INPUT LOGSHEET -->
+      <section id="tab-input" class="tab-panel">
+        <div class="stack">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <span class="card-title">Pilih Jam Pencatatan (2 Jam Genap)</span>
+              <span id="inputHourBadge" class="badge badge-info">00:00</span>
+            </div>
+            <div id="hourStrip" class="hour-strip"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center;justify-content:space-between;">
+              <div class="mobile-panel-toggle">
+                <button type="button" id="btnMobUnit1" class="panel-toggle-btn active-p1">PDTR 1</button>
+                <button type="button" id="btnMobUnit2" class="panel-toggle-btn">PDTR 2</button>
+                <button type="button" id="btnMobUnitAmr" class="panel-toggle-btn">AMR PLN</button>
+              </div>
+              <button type="button" id="btnClearTodayTop" class="btn btn-danger btn-sm admin-only no-print">Kosongkan Hari Ini</button>
+            </div>
+          </div>
+
+          <div id="inputPanelsGrid" class="input-panels-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ANALISA TEKNIS -->
+      <section id="tab-analysis" class="tab-panel">
+        <div class="stack">
+          <div class="card">
+            <div class="card-title">Analisa Teknis Otomatis (PDTR 1, PDTR 2 &amp; AMR PLN)</div>
+            <div class="card-sub">Tanggal: <strong id="analysisDateLbl">-</strong></div>
+          </div>
+          <div id="analysisGrid" class="analysis-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: RIWAYAT, BACKUP, USER MGMT & RTDB CONFIG -->
+      <section id="tab-history" class="tab-panel">
+        <div class="stack">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px;">Export CSV, Backup JSON &amp; Cetak</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" id="btnExportCsv" class="btn btn-primary">Export CSV (PDTR + AMR)</button>
+              <button type="button" id="btnBackupJson" class="btn btn-success">Backup Semua JSON</button>
+              <label class="btn admin-only" style="cursor:pointer;">
+                Restore JSON
+                <input type="file" id="inputRestoreJson" accept=".json,application/json" style="display:none;">
+              </label>
+              <button type="button" id="btnPrint" class="btn">Cetak / PDF</button>
+              <button type="button" id="btnClearHistory" class="btn btn-danger admin-only">Kosongkan Hari Ini</button>
+            </div>
+          </div>
+
+          <!-- Admin-Only Firebase RTDB Configuration Card -->
+          <div id="rtdbConfigCard" class="card admin-only" style="border-top:3px solid var(--cyan);">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Konfigurasi Firebase RTDB (Khusus Admin)</div>
+                <div class="card-sub">Proyek default: <code class="mono">ooz-project-25a87</code>. Tempel <code>databaseURL</code> / <code>apiKey</code> Anda tanpa mengedit kode. Node: <code>pdtr_logsheet</code> &amp; <code>pdtr_users</code>.</div>
+              </div>
+              <span id="rtdbCfgBadge" class="badge badge-info">DEFAULT</span>
+            </div>
+            <form id="rtdbConfigForm" autocomplete="off">
+              <div class="rtdb-config-grid" style="margin-bottom:10px;">
+                <div class="field">
+                  <label for="cfgDatabaseUrl">Database URL (RTDB)</label>
+                  <input type="url" id="cfgDatabaseUrl" placeholder="https://ooz-project-25a87-default-rtdb.asia-southeast1.firebasedatabase.app">
+                </div>
+                <div class="field">
+                  <label for="cfgProjectId">Project ID</label>
+                  <input type="text" id="cfgProjectId" placeholder="ooz-project-25a87">
+                </div>
+                <div class="field">
+                  <label for="cfgApiKey">API Key (Opsional untuk RTDB terbuka)</label>
+                  <input type="text" id="cfgApiKey" placeholder="AIzaSy...">
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <button type="submit" class="btn btn-primary btn-sm">Simpan &amp; Hubungkan Ulang RTDB</button>
+                <button type="button" id="btnResetRtdbCfg" class="btn btn-sm">Reset Default</button>
+                <button type="button" id="btnFlushQueue" class="btn btn-success btn-sm">Kirim Antrean Offline (<span id="queueCountLbl">0</span>)</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Admin-Only User Management Panel -->
+          <div id="userMgmtCard" class="card admin-only" style="border-top:3px solid var(--gold);">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Manajemen User ID &amp; Password (Khusus Admin)</div>
+                <div class="card-sub">Tambah teknisi, lihat semua password, edit/reset password, atau hapus User ID. Tersinkron ke <code>pdtr_users</code>.</div>
+              </div>
+              <label class="btn btn-sm btn-gold" style="cursor:pointer;">
+                <input type="checkbox" id="chkShowAllPw" style="accent-color:#eab308;"> Tampilkan Semua Password
+              </label>
+            </div>
+
+            <form id="addUserForm" class="user-form-grid" autocomplete="off">
+              <div class="field">
+                <label for="newUserId">User ID Baru</label>
+                <input type="text" id="newUserId" placeholder="cth: tek1" required>
+              </div>
+              <div class="field">
+                <label for="newUserName">Nama Lengkap</label>
+                <input type="text" id="newUserName" placeholder="Nama Petugas" required>
+              </div>
+              <div class="field">
+                <label for="newUserRole">Role</label>
+                <select id="newUserRole">
+                  <option value="User">User</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="newUserPw">Password</label>
+                <input type="text" id="newUserPw" placeholder="Password" required>
+              </div>
+              <button type="submit" class="btn btn-primary" style="height:38px;">+ Tambah User</button>
+            </form>
+
+            <div class="table-wrap">
+              <table class="user-table">
+                <thead>
+                  <tr>
+                    <th>User ID</th>
+                    <th>Nama</th>
+                    <th>Role</th>
+                    <th>Password</th>
+                    <th style="text-align:right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="userTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Daftar Tanggal Tersimpan</div>
+                <div class="card-sub">Prefix lokal: <code class="mono">pdtr_logsheet_v3_</code> (tersinkron ke <code>pdtr_logsheet/{YYYY-MM-DD}</code>)</div>
+              </div>
+              <span id="historyCount" class="badge badge-info">0 TANGGAL</span>
+            </div>
+            <div id="historyList" class="stack" style="gap:8px;"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" role="tablist" aria-label="Navigasi Mobile">
+      <button type="button" class="bottom-tab-btn active" data-tab="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"></path></svg>
+        <span>Input</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="analysis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        <span>Analisa</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        <span>Riwayat</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 id="modalTitle">Konfirmasi</h3>
+      <p id="modalMessage">Apakah Anda yakin?</p>
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="btn btn-sm">Batal</button>
+        <button type="button" id="modalConfirm" class="btn btn-sm btn-danger">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit/Reset Password Modal -->
+  <div id="pwModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3>Ubah / Reset Password</h3>
+      <p>Ubah password untuk User ID: <strong id="pwModalUserId" class="mono c-cyan">-</strong></p>
+      <div class="field">
+        <label for="pwModalInput">Password Baru</label>
+        <input type="text" id="pwModalInput" placeholder="Masukkan password baru">
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="pwModalCancel" class="btn btn-sm">Batal</button>
+        <button type="button" id="pwModalSave" class="btn btn-sm btn-primary">Simpan Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_PREFIX = 'pdtr_logsheet_v3_';
+      var VIEW_MODE_KEY = 'pdtr_view_mode';
+      var USERS_KEY = 'pdtr_users_v1';
+      var SESSION_KEY = 'pdtr_session_v1';
+      var RTDB_CFG_KEY = 'pdtr_rtdb_config_v1';
+      var RTDB_QUEUE_KEY = 'pdtr_rtdb_queue_v1';
+
+      var DEFAULT_FIREBASE_CONFIG = {
+        projectId: 'ooz-project-25a87',
+        databaseURL: 'https://ooz-project-25a87-default-rtdb.asia-southeast1.firebasedatabase.app',
+        apiKey: ''
+      };
+
+      var HOURS = ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+      var TRAFO_KVA = 800;
+      var PLN_KVA = 1380;
+      var CAP_STEPS = 12;
+
+      var rtdbApp = null;
+      var rtdb = null;
+      var rtdbConnected = false;
+      var rtdbErrorMsg = '';
+      var activeDateRef = null;
+      var usersRef = null;
+      var logsDatesRef = null;
+      var rtdbDateList = [];
+      var saveDebounceTimer = null;
+
+      var state = {
+        user: null,
+        showAllPw: false,
+        revealedPw: {},
+        editingPwUserId: null,
+        viewMode: 'desktop',
+        activeTab: 'home',
+        currentDate: getTodayStr(),
+        activeHourIdx: 0,
+        mobileUnit: 'pdtr1',
+        scadaHourIdx: 4,
+        scadaDemo: false,
+        scadaTimer: null,
+        data: null,
+        modalAction: null
+      };
+
+      var memStore = {};
+      var toastTimer = null;
+      var chartHitData = {};
+
+      /* -------------------- SAFE LOCAL STORAGE -------------------- */
+      function sGet(k) {
+        try { if (typeof window !== 'undefined' && window.localStorage) return window.localStorage.getItem(k); } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null;
+      }
+      function sSet(k, v) {
+        try { if (typeof window !== 'undefined' && window.localStorage) { window.localStorage.setItem(k, v); return; } } catch (e) {}
+        memStore[k] = String(v);
+      }
+      function sDel(k) {
+        try { if (typeof window !== 'undefined' && window.localStorage) { window.localStorage.removeItem(k); return; } } catch (e) {}
+        delete memStore[k];
+      }
+      function localDateKeys() {
+        var map = {};
+        try {
+          if (typeof window !== 'undefined' && window.localStorage) {
+            for (var i = 0; i < window.localStorage.length; i++) {
+              var k = window.localStorage.key(i);
+              if (k && k.indexOf(STORAGE_PREFIX) === 0) map[k.replace(STORAGE_PREFIX, '')] = true;
+            }
+          }
+        } catch (e) {}
+        for (var mk in memStore) {
+          if (Object.prototype.hasOwnProperty.call(memStore, mk) && mk.indexOf(STORAGE_PREFIX) === 0) {
+            map[mk.replace(STORAGE_PREFIX, '')] = true;
+          }
+        }
+        return Object.keys(map);
+      }
+      function allDateList() {
+        var map = {};
+        localDateKeys().forEach(function (d) { map[d] = true; });
+        rtdbDateList.forEach(function (d) { map[d] = true; });
+        return Object.keys(map).sort().reverse();
+      }
+
+      /* -------------------- HELPERS -------------------- */
+      function getTodayStr() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function byId(id) { return document.getElementById(id); }
+      function setText(id, v) { var el = byId(id); if (el) el.textContent = v; }
+      function setBadge(id, v, cls) { var el = byId(id); if (!el) return; el.textContent = v; el.className = 'badge ' + cls; }
+      function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+      function toNum(v) {
+        if (v === null || v === undefined) return null;
+        var s = String(v).trim();
+        if (s === '') return null;
+        var n = parseFloat(s);
+        return Number.isFinite(n) ? n : null;
+      }
+      function fmt(v, dec) {
+        if (!isNum(v)) return '—';
+        return v.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: typeof dec === 'number' ? dec : 1 });
+      }
+      function escHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function showToast(msg) {
+        var el = byId('toast'); if (!el) return;
+        el.textContent = msg; el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+      }
+      function openConfirm(title, msg, cb) {
+        setText('modalTitle', title); setText('modalMessage', msg);
+        state.modalAction = cb;
+        var m = byId('confirmModal'); if (m) m.classList.add('open');
+      }
+      function closeConfirm() {
+        var m = byId('confirmModal'); if (m) m.classList.remove('open');
+        state.modalAction = null;
+      }
+
+      /* -------------------- RTDB CONFIG & OFFLINE QUEUE -------------------- */
+      function getRtdbConfig() {
+        var raw = sGet(RTDB_CFG_KEY);
+        if (raw) {
+          try {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.databaseURL) {
+              return {
+                projectId: String(parsed.projectId || DEFAULT_FIREBASE_CONFIG.projectId).trim(),
+                databaseURL: String(parsed.databaseURL).trim(),
+                apiKey: String(parsed.apiKey || '').trim(),
+                isCustom: true
+              };
+            }
+          } catch (e) {}
+        }
+        return {
+          projectId: DEFAULT_FIREBASE_CONFIG.projectId,
+          databaseURL: DEFAULT_FIREBASE_CONFIG.databaseURL,
+          apiKey: DEFAULT_FIREBASE_CONFIG.apiKey,
+          isCustom: false
+        };
+      }
+
+      function populateRtdbConfigForm() {
+        var cfg = getRtdbConfig();
+        var uEl = byId('cfgDatabaseUrl'), pEl = byId('cfgProjectId'), kEl = byId('cfgApiKey');
+        if (uEl) uEl.value = cfg.databaseURL;
+        if (pEl) pEl.value = cfg.projectId;
+        if (kEl) kEl.value = cfg.apiKey;
+        setBadge('rtdbCfgBadge', cfg.isCustom ? 'CUSTOM' : 'DEFAULT', cfg.isCustom ? 'badge-ok' : 'badge-info');
+        setText('queueCountLbl', String(getQueue().length));
+      }
+
+      function getQueue() {
+        var raw = sGet(RTDB_QUEUE_KEY);
+        if (!raw) return [];
+        try { var arr = JSON.parse(raw); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+      }
+      function saveQueue(arr) {
+        sSet(RTDB_QUEUE_KEY, JSON.stringify(arr));
+        setText('queueCountLbl', String(arr.length));
+      }
+      function enqueueOp(op) {
+        var q = getQueue();
+        // Deduplicate same path so queue stays compact
+        q = q.filter(function (item) { return !(item.type === op.type && item.key === op.key); });
+        q.push(op);
+        saveQueue(q);
+        updateNetBadge();
+      }
+
+      function showRtdbError(msg) {
+        rtdbErrorMsg = String(msg || 'Unknown RTDB Error');
+        var box = byId('rtdbAlert'), txt = byId('rtdbAlertText');
+        if (txt) txt.textContent = 'RTDB ERROR: ' + rtdbErrorMsg;
+        if (box) box.classList.add('show');
+        updateNetBadge();
+      }
+      function clearRtdbError() {
+        rtdbErrorMsg = '';
+        var box = byId('rtdbAlert');
+        if (box) box.classList.remove('show');
+        updateNetBadge();
+      }
+
+      function updateNetBadge() {
+        var badge = byId('netBadge'), textEl = byId('netText');
+        if (!badge || !textEl) return;
+        var qLen = getQueue().length;
+        if (rtdbErrorMsg) {
+          textEl.textContent = 'RTDB ERROR';
+          badge.className = 'badge badge-crit';
+          badge.title = rtdbErrorMsg;
+        } else if (rtdbConnected && navigator.onLine !== false) {
+          textEl.textContent = qLen > 0 ? 'SYNCING (' + qLen + ')' : 'ONLINE SYNC';
+          badge.className = 'badge badge-ok';
+          badge.title = 'Terhubung ke Firebase RTDB';
+        } else {
+          textEl.textContent = qLen > 0 ? 'OFFLINE QUEUED (' + qLen + ')' : 'OFFLINE QUEUED';
+          badge.className = 'badge badge-warn';
+          badge.title = 'Data disimpan lokal di localStorage dan antre untuk disinkronkan';
+        }
+      }
+
+      function flushQueue() {
+        if (!rtdb || !rtdbConnected || navigator.onLine === false) return;
+        var q = getQueue();
+        if (!q.length) return;
+        var remaining = [];
+        var promises = q.map(function (op) {
+          return new Promise(function (resolve) {
+            try {
+              var refPath = op.type === 'log'
+                ? 'pdtr_logsheet/' + op.key
+                : (op.type === 'user' ? 'pdtr_users/' + op.key : null);
+              if (!refPath) { resolve(); return; }
+              if (op.action === 'delete') {
+                rtdb.ref(refPath).remove().then(resolve).catch(function (err) {
+                  remaining.push(op);
+                  showRtdbError(err.message || err.code);
+                  resolve();
+                });
+              } else {
+                rtdb.ref(refPath).set(op.payload).then(resolve).catch(function (err) {
+                  remaining.push(op);
+                  showRtdbError(err.message || err.code);
+                  resolve();
+                });
+              }
+            } catch (e) {
+              remaining.push(op);
+              resolve();
+            }
+          });
+        });
+        Promise.all(promises).then(function () {
+          saveQueue(remaining);
+          updateNetBadge();
+          if (remaining.length === 0 && q.length > 0) showToast('Antrean offline (' + q.length + ') terkirim ke RTDB');
+        });
+      }
+
+      /* -------------------- FIREBASE RTDB INIT -------------------- */
+      function initFirebaseRTDB() {
+        try {
+          if (typeof firebase === 'undefined' || !firebase.initializeApp || !firebase.database) {
+            rtdbConnected = false;
+            showRtdbError('SDK Firebase RTDB tidak termuat (mode offline lokal aktif).');
+            return;
+          }
+          var cfg = getRtdbConfig();
+          var appCfg = {
+            projectId: cfg.projectId || 'ooz-project-25a87',
+            databaseURL: cfg.databaseURL
+          };
+          if (cfg.apiKey) appCfg.apiKey = cfg.apiKey;
+
+          // Clean up previous listeners if reinitializing
+          try { if (activeDateRef) activeDateRef.off(); } catch (e) {}
+          try { if (usersRef) usersRef.off(); } catch (e) {}
+          try { if (logsDatesRef) logsDatesRef.off(); } catch (e) {}
+
+          if (rtdbApp) {
+            try { rtdbApp.delete(); } catch (e) {}
+            rtdbApp = null;
+          }
+          rtdbApp = firebase.initializeApp(appCfg, 'pdtr_ooz_rtdb_' + Date.now());
+          rtdb = rtdbApp.database();
+
+          // Monitor RTDB connection state
+          rtdb.ref('.info/connected').on('value', function (snap) {
+            rtdbConnected = !!snap.val();
+            if (rtdbConnected) {
+              clearRtdbError();
+              flushQueue();
+            }
+            updateNetBadge();
+          }, function (err) {
+            rtdbConnected = false;
+            showRtdbError(err.message || err.code || 'Gagal membaca .info/connected');
+          });
+
+          // Listen to pdtr_users
+          usersRef = rtdb.ref('pdtr_users');
+          usersRef.on('value', function (snap) {
+            var val = snap.val();
+            if (val && typeof val === 'object') {
+              var cloudUsers = [];
+              Object.keys(val).forEach(function (k) {
+                var u = val[k];
+                if (u && typeof u === 'object') {
+                  cloudUsers.push({
+                    id: String(u.id || k),
+                    name: String(u.name || k),
+                    role: u.role === 'Admin' ? 'Admin' : 'User',
+                    password: String(u.password !== undefined ? u.password : '')
+                  });
+                }
+              });
+              if (cloudUsers.length > 0) {
+                var hasAdmin = cloudUsers.some(function (u) { return u.id === 'admin'; });
+                if (!hasAdmin) {
+                  var defAdmin = { id: 'admin', name: 'Administrator', role: 'Admin', password: String('admin123') };
+                  cloudUsers.unshift(defAdmin);
+                  writeUserToRtdb(defAdmin);
+                }
+                sSet(USERS_KEY, JSON.stringify(cloudUsers));
+                if (state.user && state.activeTab === 'history') renderUserMgmt();
+              } else {
+                // Seed local default users to RTDB
+                getUsers().forEach(function (u) { writeUserToRtdb(u); });
+              }
+            } else {
+              // Empty node -> seed default admin
+              getUsers().forEach(function (u) { writeUserToRtdb(u); });
+            }
+          }, function (err) {
+            showRtdbError('pdtr_users: ' + (err.message || err.code));
+          });
+
+          // Listen to available dates under pdtr_logsheet
+          logsDatesRef = rtdb.ref('pdtr_logsheet');
+          logsDatesRef.on('value', function (snap) {
+            var val = snap.val();
+            rtdbDateList = (val && typeof val === 'object') ? Object.keys(val) : [];
+            if (state.user && state.activeTab === 'history') renderHistory();
+          }, function (err) {
+            showRtdbError('pdtr_logsheet: ' + (err.message || err.code));
+          });
+
+          subscribeActiveDateRtdb(state.currentDate);
+        } catch (err) {
+          rtdbConnected = false;
+          showRtdbError(err.message || String(err));
+        }
+      }
+
+      function subscribeActiveDateRtdb(dateStr) {
+        if (!rtdb) return;
+        try { if (activeDateRef) activeDateRef.off(); } catch (e) {}
+        activeDateRef = rtdb.ref('pdtr_logsheet/' + dateStr);
+        activeDateRef.on('value', function (snap) {
+          var val = snap.val();
+          if (val && typeof val === 'object') {
+            var normalized = normalizeDay(val);
+            state.data = normalized;
+            sSet(STORAGE_PREFIX + dateStr, JSON.stringify(normalized));
+            if (state.user) renderAll();
+          }
+        }, function (err) {
+          showRtdbError('pdtr_logsheet/' + dateStr + ': ' + (err.message || err.code));
+        });
+      }
+
+      function writeDayToRtdb(dateStr, dataObj) {
+        if (!rtdb || !rtdbConnected || navigator.onLine === false) {
+          enqueueOp({ type: 'log', action: 'set', key: dateStr, payload: dataObj });
+          return;
+        }
+        if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(function () {
+          try {
+            rtdb.ref('pdtr_logsheet/' + dateStr).set(dataObj).then(function () {
+              clearRtdbError();
+            }).catch(function (err) {
+              enqueueOp({ type: 'log', action: 'set', key: dateStr, payload: dataObj });
+              showRtdbError(err.message || err.code);
+            });
+          } catch (e) {
+            enqueueOp({ type: 'log', action: 'set', key: dateStr, payload: dataObj });
+          }
+        }, 300);
+      }
+
+      function removeDayFromRtdb(dateStr) {
+        if (!rtdb || !rtdbConnected || navigator.onLine === false) {
+          enqueueOp({ type: 'log', action: 'delete', key: dateStr });
+          return;
+        }
+        try {
+          rtdb.ref('pdtr_logsheet/' + dateStr).remove().catch(function (err) {
+            enqueueOp({ type: 'log', action: 'delete', key: dateStr });
+            showRtdbError(err.message || err.code);
+          });
+        } catch (e) {
+          enqueueOp({ type: 'log', action: 'delete', key: dateStr });
+        }
+      }
+
+      function writeUserToRtdb(userObj) {
+        if (!rtdb || !rtdbConnected || navigator.onLine === false) {
+          enqueueOp({ type: 'user', action: 'set', key: userObj.id, payload: userObj });
+          return;
+        }
+        try {
+          rtdb.ref('pdtr_users/' + userObj.id).set(userObj).catch(function (err) {
+            enqueueOp({ type: 'user', action: 'set', key: userObj.id, payload: userObj });
+            showRtdbError(err.message || err.code);
+          });
+        } catch (e) {
+          enqueueOp({ type: 'user', action: 'set', key: userObj.id, payload: userObj });
+        }
+      }
+
+      function removeUserFromRtdb(uid) {
+        if (!rtdb || !rtdbConnected || navigator.onLine === false) {
+          enqueueOp({ type: 'user', action: 'delete', key: uid });
+          return;
+        }
+        try {
+          rtdb.ref('pdtr_users/' + uid).remove().catch(function (err) {
+            enqueueOp({ type: 'user', action: 'delete', key: uid });
+            showRtdbError(err.message || err.code);
+          });
+        } catch (e) {
+          enqueueOp({ type: 'user', action: 'delete', key: uid });
+        }
+      }
+
+      /* -------------------- AUTH & USER MANAGEMENT -------------------- */
+      function getUsers() {
+        var raw = sGet(USERS_KEY);
+        var list = [];
+        if (raw) { try { list = JSON.parse(raw); } catch (e) { list = []; } }
+        if (!Array.isArray(list)) list = [];
+        if (!list.length) {
+          list = [{ id: 'admin', name: 'Administrator', role: 'Admin', password: String('admin123') }];
+          sSet(USERS_KEY, JSON.stringify(list));
+        }
+        return list;
+      }
+      function saveUsers(list) { sSet(USERS_KEY, JSON.stringify(list)); }
+      function isAdmin() { return !!(state.user && state.user.role === 'Admin'); }
+      function getEditorTag() {
+        if (!state.user) return '';
+        return state.user.name + ' (' + state.user.id + ')';
+      }
+
+      function applyRoleUI() {
+        var admin = isAdmin();
+        document.querySelectorAll('.admin-only').forEach(function (el) {
+          el.classList.toggle('hidden', !admin);
+        });
+        if (state.user) {
+          setText('headerUserName', state.user.name + ' (' + state.user.id + ')');
+          setBadge('headerRoleBadge', admin ? 'ADMIN' : 'USER', admin ? 'badge-admin' : 'badge-info');
+        }
+      }
+
+      function showLoginScreen() {
+        var ov = byId('loginOverlay'), sh = byId('appShell');
+        if (ov) ov.classList.remove('hidden');
+        if (sh) sh.classList.add('locked');
+        var err = byId('loginError'); if (err) err.classList.remove('show');
+        var pw = byId('loginPassword'); if (pw) pw.value = '';
+      }
+
+      function enterApp(userObj) {
+        state.user = { id: userObj.id, name: userObj.name, role: userObj.role };
+        sSet(SESSION_KEY, JSON.stringify(state.user));
+        var ov = byId('loginOverlay'), sh = byId('appShell');
+        if (ov) ov.classList.add('hidden');
+        if (sh) sh.classList.remove('locked');
+        applyRoleUI();
+        populateRtdbConfigForm();
+        loadDate(state.currentDate);
+      }
+
+      function handleLogout() {
+        if (state.scadaTimer) { clearInterval(state.scadaTimer); state.scadaTimer = null; var bp = byId('btnScadaPlay'); if (bp) bp.innerHTML = '&#9654; Simulasi 24 Jam'; }
+        state.user = null;
+        sDel(SESSION_KEY);
+        showLoginScreen();
+        showToast('Anda telah keluar');
+      }
+
+      function renderUserMgmt() {
+        var tbody = byId('userTableBody'); if (!tbody || !isAdmin()) return;
+        var users = getUsers();
+        tbody.innerHTML = users.map(function (u) {
+          var showPw = state.showAllPw || !!state.revealedPw[u.id];
+          var pwDisplay = showPw ? '<span class="mono c-warn">' + escHtml(u.password) + '</span>' : '<span class="mono c-muted">&bull;&bull;&bull;&bull;&bull;&bull;</span>';
+          var isPrimary = (u.id === 'admin');
+          return '<tr>' +
+            '<td class="mono"><strong>' + escHtml(u.id) + '</strong></td>' +
+            '<td>' + escHtml(u.name) + '</td>' +
+            '<td><span class="badge ' + (u.role === 'Admin' ? 'badge-admin' : 'badge-info') + '">' + escHtml(u.role) + '</span></td>' +
+            '<td><div style="display:flex;align-items:center;gap:6px;">' + pwDisplay +
+              '<button type="button" class="btn btn-xs" data-toggle-pw="' + escHtml(u.id) + '">' + (showPw ? 'Sembunyi' : 'Lihat') + '</button></div></td>' +
+            '<td style="text-align:right;"><div style="display:inline-flex;gap:5px;">' +
+              '<button type="button" class="btn btn-xs btn-gold" data-edit-pw="' + escHtml(u.id) + '">Reset PW</button>' +
+              (isPrimary ? '<span class="badge badge-info">UTAMA</span>' : '<button type="button" class="btn btn-xs btn-danger" data-del-user="' + escHtml(u.id) + '">Hapus</button>') +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+
+        tbody.querySelectorAll('[data-toggle-pw]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var uid = b.getAttribute('data-toggle-pw');
+            state.revealedPw[uid] = !state.revealedPw[uid];
+            renderUserMgmt();
+          });
+        });
+        tbody.querySelectorAll('[data-edit-pw]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var uid = b.getAttribute('data-edit-pw');
+            state.editingPwUserId = uid;
+            setText('pwModalUserId', uid);
+            var inp = byId('pwModalInput'); if (inp) inp.value = '';
+            var m = byId('pwModal'); if (m) m.classList.add('open');
+          });
+        });
+        tbody.querySelectorAll('[data-del-user]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var uid = b.getAttribute('data-del-user');
+            if (uid === 'admin') return;
+            openConfirm('Hapus User ID', 'Hapus akun User ID "' + uid + '"?', function () {
+              var next = getUsers().filter(function (x) { return x.id !== uid; });
+              saveUsers(next);
+              removeUserFromRtdb(uid);
+              renderUserMgmt();
+              showToast('User "' + uid + '" dihapus');
+            });
+          });
+        });
+      }
+
+      /* -------------------- VIEW MODE & NAV -------------------- */
+      function applyViewMode(mode, save) {
+        state.viewMode = (mode === 'mobile') ? 'mobile' : 'desktop';
+        document.body.setAttribute('data-view', state.viewMode);
+        var bd = byId('btnModeDesktop'), bm = byId('btnModeMobile');
+        if (bd) bd.classList.toggle('active', state.viewMode === 'desktop');
+        if (bm) bm.classList.toggle('active', state.viewMode === 'mobile');
+        if (save) sSet(VIEW_MODE_KEY, state.viewMode);
+        setTimeout(function () { if (state.user) { renderCharts(); renderScada(); } }, 40);
+      }
+
+      function switchTab(name) {
+        state.activeTab = name;
+        document.querySelectorAll('.top-tab-btn, .bottom-tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === name);
+        });
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'tab-' + name);
+        });
+        if (name === 'home') setTimeout(function () { renderCharts(); renderScada(); }, 40);
+        if (name === 'analysis') renderAnalysis();
+        if (name === 'history') { renderHistory(); renderUserMgmt(); populateRtdbConfigForm(); }
+      }
+
+      /* -------------------- DATA MODEL -------------------- */
+      function normalizeSteps(src) {
+        var arr = [];
+        if (Array.isArray(src.capSteps)) {
+          src.capSteps.forEach(function (x) {
+            var n = parseInt(x, 10);
+            if (Number.isFinite(n) && n >= 1 && n <= CAP_STEPS && arr.indexOf(n) === -1) arr.push(n);
+          });
+          arr.sort(function (a, b) { return a - b; });
+        }
+        return arr;
+      }
+      function emptySlot(hour) {
+        return { hour: hour, vrs: null, vst: null, vtr: null, ir: null, is: null, it: null, kw: null, kvar: null, pf: null, hz: null, kwh: null, capSteps: [], updatedBy: '' };
+      }
+      function emptyAmrSlot(hour) {
+        return { hour: hour, cos: null, wbp: null, lwbp: null, total: null, kvarh: null, updatedBy: '' };
+      }
+      function emptyDay() {
+        return {
+          meta: { ctRatio1: 1, ctRatio2: 1, ctRatioAmr: 1 },
+          pdtr1: HOURS.map(emptySlot),
+          pdtr2: HOURS.map(emptySlot),
+          amr: HOURS.map(emptyAmrSlot)
+        };
+      }
+      function normalizeDay(raw) {
+        var base = emptyDay();
+        if (!raw || typeof raw !== 'object') return base;
+        if (raw.meta && typeof raw.meta === 'object') {
+          var c1 = parseFloat(raw.meta.ctRatio1), c2 = parseFloat(raw.meta.ctRatio2), ca = parseFloat(raw.meta.ctRatioAmr);
+          base.meta.ctRatio1 = (Number.isFinite(c1) && c1 > 0) ? c1 : 1;
+          base.meta.ctRatio2 = (Number.isFinite(c2) && c2 > 0) ? c2 : 1;
+          base.meta.ctRatioAmr = (Number.isFinite(ca) && ca > 0) ? ca : 1;
+        }
+        ['pdtr1', 'pdtr2'].forEach(function (u) {
+          if (Array.isArray(raw[u])) {
+            base[u] = HOURS.map(function (h, i) {
+              var s = raw[u][i] && typeof raw[u][i] === 'object' ? raw[u][i] : {};
+              return {
+                hour: h, vrs: toNum(s.vrs), vst: toNum(s.vst), vtr: toNum(s.vtr),
+                ir: toNum(s.ir), is: toNum(s.is), it: toNum(s.it),
+                kw: toNum(s.kw), kvar: toNum(s.kvar), pf: toNum(s.pf), hz: toNum(s.hz),
+                kwh: toNum(s.kwh), capSteps: normalizeSteps(s),
+                updatedBy: typeof s.updatedBy === 'string' ? s.updatedBy : ''
+              };
+            });
+          }
+        });
+        if (Array.isArray(raw.amr)) {
+          base.amr = HOURS.map(function (h, i) {
+            var s = raw.amr[i] && typeof raw.amr[i] === 'object' ? raw.amr[i] : {};
+            return {
+              hour: h, cos: toNum(s.cos), wbp: toNum(s.wbp), lwbp: toNum(s.lwbp),
+              total: toNum(s.total), kvarh: toNum(s.kvarh),
+              updatedBy: typeof s.updatedBy === 'string' ? s.updatedBy : ''
+            };
+          });
+        }
+        return base;
+      }
+      function saveDay() {
+        sSet(STORAGE_PREFIX + state.currentDate, JSON.stringify(state.data));
+        writeDayToRtdb(state.currentDate, state.data);
+      }
+      function loadDate(dateStr) {
+        state.currentDate = dateStr || getTodayStr();
+        var ds = byId('dateSelector'); if (ds) ds.value = state.currentDate;
+        setText('printDateLabel', state.currentDate);
+        setText('analysisDateLbl', state.currentDate);
+        var raw = sGet(STORAGE_PREFIX + state.currentDate);
+        if (raw) { try { state.data = normalizeDay(JSON.parse(raw)); } catch (e) { state.data = emptyDay(); } }
+        else { state.data = emptyDay(); }
+        renderAll();
+        subscribeActiveDateRtdb(state.currentDate);
+      }
+
+      /* -------------------- CALCULATIONS -------------------- */
+      function getCt(u) {
+        var key = u === 'pdtr1' ? 'ctRatio1' : (u === 'pdtr2' ? 'ctRatio2' : 'ctRatioAmr');
+        var v = state.data.meta[key];
+        return (Number.isFinite(v) && v > 0) ? v : 1;
+      }
+      function getAmrTotalEff(r) {
+        if (!r) return null;
+        if (isNum(r.total)) return r.total;
+        if (isNum(r.wbp) || isNum(r.lwbp)) return (r.wbp || 0) + (r.lwbp || 0);
+        return null;
+      }
+      function isSlotFilled(r) {
+        if (!r) return false;
+        return [r.vrs, r.vst, r.vtr, r.ir, r.is, r.it, r.kw, r.kvar, r.pf, r.kwh].some(isNum) || (Array.isArray(r.capSteps) && r.capSteps.length > 0);
+      }
+      function isAmrFilled(r) {
+        if (!r) return false;
+        return [r.cos, r.wbp, r.lwbp, r.total, r.kvarh].some(isNum);
+      }
+      function calcVavg(r) { var a = [r.vrs, r.vst, r.vtr].filter(isNum); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+      function calcVunb(r) {
+        if (!isNum(r.vrs) || !isNum(r.vst) || !isNum(r.vtr)) return null;
+        var avg = (r.vrs + r.vst + r.vtr) / 3;
+        return avg > 0 ? (Math.max(Math.abs(r.vrs - avg), Math.abs(r.vst - avg), Math.abs(r.vtr - avg)) / avg) * 100 : null;
+      }
+      function calcIavg(r) { var a = [r.ir, r.is, r.it].filter(isNum); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+      function calcIunb(r) {
+        if (!isNum(r.ir) || !isNum(r.is) || !isNum(r.it)) return null;
+        var avg = (r.ir + r.is + r.it) / 3;
+        return avg > 0 ? (Math.max(Math.abs(r.ir - avg), Math.abs(r.is - avg), Math.abs(r.it - avg)) / avg) * 100 : null;
+      }
+      function calcKva(r) {
+        if (isNum(r.kw) && isNum(r.kvar)) return Math.sqrt(r.kw * r.kw + r.kvar * r.kvar);
+        if (isNum(r.kw) && isNum(r.pf) && r.pf > 0 && r.pf <= 1) return r.kw / r.pf;
+        return null;
+      }
+      function calcSeriesDeltas(values, mult) {
+        var deltas = [], drops = [], prev = null;
+        for (var i = 0; i < values.length; i++) {
+          var cur = values[i];
+          if (!isNum(cur)) { deltas.push(null); continue; }
+          if (prev === null) deltas.push(null);
+          else {
+            var diff = (cur - prev) * mult;
+            if (diff < 0) { deltas.push(null); drops.push({ hour: HOURS[i], prev: prev, cur: cur }); }
+            else deltas.push(diff);
+          }
+          prev = cur;
+        }
+        return { deltas: deltas, drops: drops };
+      }
+      function calcDeltas(rows, unit) {
+        return calcSeriesDeltas(rows.map(function (r) { return r.kwh; }), getCt(unit));
+      }
+      function calcAmrDeltas() {
+        var rows = state.data.amr;
+        var mult = getCt('amr');
+        return {
+          wbp: calcSeriesDeltas(rows.map(function (r) { return r.wbp; }), mult),
+          lwbp: calcSeriesDeltas(rows.map(function (r) { return r.lwbp; }), mult),
+          total: calcSeriesDeltas(rows.map(getAmrTotalEff), mult),
+          kvarh: calcSeriesDeltas(rows.map(function (r) { return r.kvarh; }), mult)
+        };
+      }
+
+      /* -------------------- KPIs -------------------- */
+      function renderKPIs() {
+        var p1 = state.data.pdtr1, p2 = state.data.pdtr2;
+        var d1 = calcDeltas(p1, 'pdtr1'), d2 = calcDeltas(p2, 'pdtr2');
+        var sum1 = d1.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var sum2 = d2.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var hasKwh = d1.deltas.some(isNum) || d2.deltas.some(isNum);
+
+        if (hasKwh) {
+          setText('kpiTotalKwh', fmt(sum1 + sum2, 1));
+          setText('kpiKwhP1', fmt(sum1, 0)); setText('kpiKwhP2', fmt(sum2, 0));
+          setBadge('kpiKwhBadge', (d1.drops.length || d2.drops.length) ? 'TURUN' : 'TERCATAT', (d1.drops.length || d2.drops.length) ? 'badge-warn' : 'badge-ok');
+        } else {
+          setText('kpiTotalKwh', '—'); setText('kpiKwhP1', '—'); setText('kpiKwhP2', '—'); setBadge('kpiKwhBadge', 'KOSONG', 'badge-info');
+        }
+
+        var lastKva = null, lastKw = null, peakKva = null, peakH = '—', pfList = [];
+        for (var i = 0; i < HOURS.length; i++) {
+          var k1 = calcKva(p1[i]), k2 = calcKva(p2[i]);
+          if (isNum(k1) || isNum(k2)) {
+            var tk = (k1 || 0) + (k2 || 0);
+            lastKva = tk; lastKw = (p1[i].kw || 0) + (p2[i].kw || 0);
+            if (peakKva === null || tk > peakKva) { peakKva = tk; peakH = HOURS[i]; }
+          }
+          if (isNum(p1[i].pf)) pfList.push(p1[i].pf);
+          if (isNum(p2[i].pf)) pfList.push(p2[i].pf);
+        }
+
+        if (lastKva !== null) {
+          var pct = (lastKva / PLN_KVA) * 100;
+          setText('kpiTotalKva', fmt(lastKva, 1)); setText('kpiTotalKw', fmt(lastKw, 1) + ' kW');
+          setText('kpiPlnPct', pct.toFixed(1) + '%'); setText('kpiPeakHour', peakH);
+          setBadge('kpiLoadBadge', pct > 85 ? 'TINGGI' : (pct > 70 ? 'WASPADA' : 'AMAN'), pct > 85 ? 'badge-crit' : (pct > 70 ? 'badge-warn' : 'badge-ok'));
+          setBadge('kpiPlnBadge', pct > 100 ? 'OVER PLN' : (pct > 85 ? 'WASPADA' : 'AMAN'), pct > 100 ? 'badge-crit' : (pct > 85 ? 'badge-warn' : 'badge-ok'));
+        } else {
+          setText('kpiTotalKva', '—'); setText('kpiTotalKw', '—'); setText('kpiPlnPct', '—'); setText('kpiPeakHour', '—');
+          setBadge('kpiLoadBadge', 'KOSONG', 'badge-info'); setBadge('kpiPlnBadge', 'KOSONG', 'badge-info');
+        }
+        setText('kpiAvgPf', pfList.length ? (pfList.reduce(function (a, b) { return a + b; }, 0) / pfList.length).toFixed(2) : '—');
+
+        var amrD = calcAmrDeltas();
+        var amrKwhSum = amrD.total.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var amrKvarhSum = amrD.kvarh.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var hasAmrKwh = amrD.total.deltas.some(isNum);
+        var hasAmrKvarh = amrD.kvarh.deltas.some(isNum);
+        var amrCosList = state.data.amr.map(function (r) { return r.cos; }).filter(isNum);
+        var amrCosAvg = amrCosList.length ? amrCosList.reduce(function (a, b) { return a + b; }, 0) / amrCosList.length : null;
+
+        setText('kpiAmrKwh', hasAmrKwh ? fmt(amrKwhSum, 1) : '—');
+        setText('kpiAmrKvarh', hasAmrKvarh ? fmt(amrKvarhSum, 1) : '—');
+        setText('kpiAmrCos', amrCosAvg !== null ? amrCosAvg.toFixed(2) : '—');
+
+        if (!hasAmrKwh && !hasAmrKvarh && amrCosAvg === null) {
+          setBadge('kpiAmrBadge', 'KOSONG', 'badge-info');
+        } else {
+          var ratio = (hasAmrKwh && amrKwhSum > 0 && hasAmrKvarh) ? (amrKvarhSum / amrKwhSum) : null;
+          var isPenalty = (ratio !== null && ratio > 0.62) || (amrCosAvg !== null && amrCosAvg < 0.85);
+          setBadge('kpiAmrBadge', isPenalty ? 'RISIKO DENDA' : 'BEBAS DENDA', isPenalty ? 'badge-crit' : 'badge-ok');
+        }
+      }
+
+      /* -------------------- SCADA SVG -------------------- */
+      function initScadaLeds(id) {
+        var g = byId(id); if (!g || g.childNodes.length > 0) return;
+        var ns = 'http://www.w3.org/2000/svg';
+        for (var i = 0; i < 12; i++) {
+          var rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', String(i * 30)); rect.setAttribute('y', '0');
+          rect.setAttribute('width', '26'); rect.setAttribute('height', '17'); rect.setAttribute('rx', '3');
+          rect.setAttribute('fill', '#1e293b'); rect.setAttribute('stroke', '#334155'); rect.setAttribute('stroke-width', '0.8');
+          rect.setAttribute('class', 'cap-led'); g.appendChild(rect);
+          var txt = document.createElementNS(ns, 'text');
+          txt.setAttribute('x', String(i * 30 + 13)); txt.setAttribute('y', '12');
+          txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('fill', '#64748b');
+          txt.setAttribute('font-size', '8.5'); txt.setAttribute('font-family', 'ui-monospace, monospace'); txt.setAttribute('font-weight', '700');
+          txt.textContent = String(i + 1); g.appendChild(txt);
+        }
+      }
+      function getDemoSlot(unit, idx) {
+        if (unit === 'amr') {
+          var wbpBase = 48200 + (idx >= 9 ? (idx - 8) * 320 : 0);
+          var lwbpBase = 175400 + (idx <= 8 ? idx * 780 : 8 * 780 + (idx - 8) * 410);
+          return { hour: HOURS[idx], cos: 0.92 + (idx % 4) * 0.01, wbp: wbpBase, lwbp: lwbpBase, total: wbpBase + lwbpBase, kvarh: 62100 + idx * 340 };
+        }
+        var c1 = [[1, 3], [2], [1, 4], [2, 5, 7], [1, 2, 5, 7, 8], [1, 3, 5, 6, 8, 10], [1, 2, 4, 5, 7, 8, 11], [1, 2, 3, 5, 6, 7, 8, 10, 12], [2, 4, 5, 7, 8, 9, 11], [1, 3, 6, 8, 9], [2, 5, 8], [1, 4]];
+        var c2 = [[2], [3], [2, 6], [1, 4, 9], [2, 4, 6, 8, 11], [1, 2, 5, 7, 9, 10], [2, 3, 5, 6, 8, 10, 12], [1, 2, 4, 5, 7, 8, 9, 11], [1, 3, 5, 7, 9, 10], [2, 4, 7, 11], [3, 6, 9], [2, 5]];
+        var prof = [0.28, 0.25, 0.24, 0.35, 0.62, 0.78, 0.86, 0.92, 0.84, 0.72, 0.56, 0.38];
+        var lf = prof[idx] || 0.5, kva = Math.round(TRAFO_KVA * lf * (unit === 'pdtr1' ? 1 : 0.9));
+        var pf = 0.94 + (idx % 3) * 0.01, kw = Math.round(kva * pf);
+        var vrs = 382 + (idx % 4), vst = 380 + (idx % 3), vtr = 384 - (idx % 3);
+        var baseI = Math.round((kva * 1000) / (Math.sqrt(3) * ((vrs + vst + vtr) / 3)));
+        return {
+          vrs: vrs, vst: vst, vtr: vtr, ir: baseI, is: baseI - 3, it: baseI + 4,
+          kw: kw, kvar: Math.round(Math.sqrt(Math.max(0, kva * kva - kw * kw))), pf: pf,
+          kwh: (unit === 'pdtr1' ? 124500 : 98200) + idx * 420,
+          capSteps: (unit === 'pdtr1' ? c1[idx] : c2[idx]) || []
+        };
+      }
+      function setFlow(id, cls) { var el = byId(id); if (el) el.setAttribute('class', 'scada-flow ' + cls); }
+      function updateTrafo(pfx, kva) {
+        var g = byId(pfx + 'Glow'), t = byId(pfx + 'Pct'), pct = isNum(kva) ? (kva / TRAFO_KVA) * 100 : 0;
+        if (t) t.textContent = pct.toFixed(1) + '% (' + (isNum(kva) ? Math.round(kva) : 0) + ' kVA)';
+        if (!g) return;
+        if (pct > 85) { g.setAttribute('stroke', '#ef4444'); g.setAttribute('fill', 'rgba(239,68,68,0.18)'); g.setAttribute('class', 'trafo-crit'); }
+        else if (pct >= 70) { g.setAttribute('stroke', '#eab308'); g.setAttribute('fill', 'rgba(234,179,8,0.14)'); g.setAttribute('class', ''); }
+        else {
+          var c = pfx === 't1' ? '#10b981' : '#818cf8';
+          g.setAttribute('stroke', c); g.setAttribute('fill', pfx === 't1' ? 'rgba(16,185,129,0.08)' : 'rgba(129,140,248,0.08)'); g.setAttribute('class', '');
+        }
+      }
+      function renderScada() {
+        initScadaLeds('scCap1Leds'); initScadaLeds('scCap2Leds');
+        var idx = Math.max(0, Math.min(11, state.scadaHourIdx));
+        setText('scadaHourLbl', HOURS[idx]);
+        var sl = byId('scadaSlider'); if (sl) sl.value = String(idx);
+        var r1 = state.scadaDemo ? getDemoSlot('pdtr1', idx) : state.data.pdtr1[idx];
+        var r2 = state.scadaDemo ? getDemoSlot('pdtr2', idx) : state.data.pdtr2[idx];
+        var ra = state.scadaDemo ? getDemoSlot('amr', idx) : state.data.amr[idx];
+        setBadge('scadaModeBadge', state.scadaDemo ? 'DEMO BEBAN' : 'DATA LOGSHEET', state.scadaDemo ? 'badge-warn' : 'badge-info');
+
+        var amrTot = getAmrTotalEff(ra);
+        setText('scadaAmrCos', 'Cos φ: ' + (isNum(ra.cos) ? ra.cos.toFixed(2) : '—') + ' • kVArh: ' + (isNum(ra.kvarh) ? fmt(ra.kvarh, 0) : '—'));
+        setText('scadaAmrTot', 'Total kWh: ' + (isNum(amrTot) ? fmt(amrTot, 0) : '—'));
+
+        var k1 = calcKva(r1), k2 = calcKva(r2), tot = (k1 || 0) + (k2 || 0), pct = (tot / PLN_KVA) * 100;
+        setText('scadaPlnTot', Math.round(tot) + ' kVA (' + pct.toFixed(0) + '%)');
+        var ps = byId('scadaPlnStatus');
+        if (ps) {
+          if (tot <= 0) { ps.textContent = 'STANDBY'; ps.setAttribute('fill', '#94a3b8'); }
+          else if (tot > PLN_KVA) { ps.textContent = 'OVER PLN!'; ps.setAttribute('fill', '#f87171'); }
+          else if (pct >= 85) { ps.textContent = 'WASPADA'; ps.setAttribute('fill', '#facc15'); }
+          else { ps.textContent = 'NORMAL'; ps.setAttribute('fill', '#34d399'); }
+        }
+        var bSpd = tot <= 0 ? 'paused' : (pct > 80 ? 'fast' : (pct > 40 ? '' : 'slow'));
+        setFlow('flowBusIn', bSpd); setFlow('flowBusOut', bSpd);
+        var s1 = (!isNum(k1) || k1 <= 0) ? 'paused' : (k1 / TRAFO_KVA > 0.75 ? 'fast' : '');
+        var s2 = (!isNum(k2) || k2 <= 0) ? 'paused' : (k2 / TRAFO_KVA > 0.75 ? 'fast' : '');
+        setFlow('flowF1', s1); setFlow('flowL1', s1); setFlow('flowF2', s2); setFlow('flowL2', s2);
+        updateTrafo('t1', k1); updateTrafo('t2', k2);
+
+        function fillP(pfx, r, kva, capId, color) {
+          var va = calcVavg(r), ia = calcIavg(r);
+          setText(pfx + 'V3', (isNum(r.vrs) || isNum(r.vst) || isNum(r.vtr)) ? (isNum(r.vrs) ? Math.round(r.vrs) : '—') + '/' + (isNum(r.vst) ? Math.round(r.vst) : '—') + '/' + (isNum(r.vtr) ? Math.round(r.vtr) : '—') : '—');
+          setText(pfx + 'Vavg', isNum(va) ? va.toFixed(1) + 'V' : '—');
+          setText(pfx + 'Iavg', isNum(ia) ? ia.toFixed(1) + 'A' : '—');
+          setText(pfx + 'Pf', isNum(r.pf) ? r.pf.toFixed(2) : '—');
+          setText(pfx + 'Kw', isNum(r.kw) ? Math.round(r.kw) : '—');
+          setText(pfx + 'Kva', isNum(kva) ? Math.round(kva) : '—');
+          setText(pfx + 'Kwh', isNum(r.kwh) ? fmt(r.kwh, 0) : '—');
+
+          var act = Array.isArray(r.capSteps) ? r.capSteps : [];
+          setText('scCap' + capId + 'Txt', act.length ? 'ON: ' + act.join(',') + ' (' + act.length + '/12)' : 'OFF (0/12)');
+          var g = byId('scCap' + capId + 'Leds');
+          if (g) {
+            for (var s = 1; s <= 12; s++) {
+              var rect = g.childNodes[(s - 1) * 2], txt = g.childNodes[(s - 1) * 2 + 1], on = act.indexOf(s) !== -1;
+              if (rect) { rect.setAttribute('fill', on ? color : '#1e293b'); rect.setAttribute('stroke', on ? '#f8fafc' : '#334155'); }
+              if (txt) txt.setAttribute('fill', on ? '#08121e' : '#64748b');
+            }
+          }
+        }
+        fillP('scP1', r1, k1, '1', '#10b981'); fillP('scP2', r2, k2, '2', '#818cf8');
+      }
+
+      /* -------------------- 6 CANVAS CHARTS -------------------- */
+      function bindChartTooltip(id) {
+        var c = byId(id); if (!c || c.getAttribute('data-tt')) return;
+        c.setAttribute('data-tt', '1');
+        var tt = c.parentElement ? c.parentElement.querySelector('.chart-tooltip') : null; if (!tt) return;
+        c.addEventListener('mousemove', function (e) {
+          var m = chartHitData[id]; if (!m || m.isEmpty) { tt.style.display = 'none'; return; }
+          var rect = c.getBoundingClientRect(), mx = e.clientX - rect.left;
+          var idx = Math.round(((mx - m.padL) / m.cw) * (HOURS.length - 1));
+          if (idx < 0 || idx >= HOURS.length) { tt.style.display = 'none'; return; }
+          var lines = ['<strong>' + HOURS[idx] + '</strong>'];
+          m.series.forEach(function (s) {
+            var v = s.data[idx];
+            if (isNum(v)) lines.push('<span style="color:' + s.color + ';">&#9679;</span> ' + s.label + ': ' + v.toFixed(m.dec));
+          });
+          if (lines.length === 1) { tt.style.display = 'none'; return; }
+          tt.innerHTML = lines.join('<br>'); tt.style.display = 'block';
+          tt.style.left = Math.min(rect.width - 145, Math.max(6, mx + 10)) + 'px'; tt.style.top = '8px';
+        });
+        c.addEventListener('mouseleave', function () { tt.style.display = 'none'; });
+      }
+      function drawChart(id, cfg) {
+        var c = byId(id); if (!c || !c.parentElement) return;
+        bindChartTooltip(id);
+        var rect = c.parentElement.getBoundingClientRect();
+        var w = Math.max(220, Math.floor(rect.width)), h = Math.max(170, Math.floor(rect.height));
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = w * dpr; c.height = h * dpr;
+        var ctx = c.getContext('2d'); if (!ctx) return;
+        ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+
+        var padL = 44, padR = 12, padT = 14, padB = 26, cw = w - padL - padR, ch = h - padT - padB;
+        chartHitData[id] = { isEmpty: cfg.isEmpty, padL: padL, cw: cw, series: cfg.series, dec: cfg.dec || 1 };
+        if (cfg.isEmpty) {
+          ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('Belum ada data — isi pengukuran di Tab Input', w / 2, h / 2);
+          return;
+        }
+        var yMin = isNum(cfg.yMin) ? cfg.yMin : 0, yMax = (isNum(cfg.yMax) && cfg.yMax > yMin) ? cfg.yMax : yMin + 100;
+        function xAt(i) { return padL + (i / (HOURS.length - 1)) * cw; }
+        function yAt(v) { return padT + ch - Math.max(0, Math.min(1, (v - yMin) / (yMax - yMin))) * ch; }
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+        ctx.fillStyle = '#94a3b8'; ctx.font = '9.5px ui-monospace, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        for (var t = 0; t <= 4; t++) {
+          var yv = yMin + (t / 4) * (yMax - yMin), yp = padT + ch - (t / 4) * ch;
+          ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(padL + cw, yp); ctx.stroke();
+          ctx.fillText(yv >= 10 ? Math.round(yv).toString() : yv.toFixed(2), padL - 5, yp);
+        }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (var xi = 0; xi < HOURS.length; xi += (w < 380 ? 2 : 1)) ctx.fillText(HOURS[xi].slice(0, 2), xAt(xi), padT + ch + 7);
+
+        if (cfg.refs) cfg.refs.forEach(function (rl) {
+          if (rl.v >= yMin && rl.v <= yMax) {
+            ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = rl.c; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(padL, yAt(rl.v)); ctx.lineTo(padL + cw, yAt(rl.v)); ctx.stroke(); ctx.restore();
+          }
+        });
+        var bars = cfg.series.filter(function (s) { return s.type === 'bar'; });
+        if (bars.length) {
+          var gw = Math.max(8, (cw / HOURS.length) * 0.65), bw = Math.max(3, (gw / bars.length) - 1.5);
+          bars.forEach(function (s, bi) {
+            ctx.fillStyle = s.color;
+            for (var i = 0; i < s.data.length; i++) {
+              if (!isNum(s.data[i])) continue;
+              ctx.fillRect(xAt(i) - gw / 2 + bi * (bw + 1.5), yAt(s.data[i]), bw, (padT + ch) - yAt(s.data[i]));
+            }
+          });
+        }
+        cfg.series.filter(function (s) { return s.type !== 'bar'; }).forEach(function (s) {
+          ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.beginPath();
+          var st = false;
+          for (var i = 0; i < s.data.length; i++) {
+            if (!isNum(s.data[i])) { st = false; continue; }
+            if (!st) { ctx.moveTo(xAt(i), yAt(s.data[i])); st = true; } else ctx.lineTo(xAt(i), yAt(s.data[i]));
+          }
+          ctx.stroke(); ctx.fillStyle = s.color;
+          for (var p = 0; p < s.data.length; p++) {
+            if (!isNum(s.data[p])) continue;
+            ctx.beginPath(); ctx.arc(xAt(p), yAt(s.data[p]), 2.6, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      }
+      function renderCharts() {
+        var p1 = state.data.pdtr1, p2 = state.data.pdtr2;
+        var tKva = HOURS.map(function (_, i) { var a = calcKva(p1[i]), b = calcKva(p2[i]); return (isNum(a) || isNum(b)) ? (a || 0) + (b || 0) : null; });
+        var tKw = HOURS.map(function (_, i) { return (isNum(p1[i].kw) || isNum(p2[i].kw)) ? (p1[i].kw || 0) + (p2[i].kw || 0) : null; });
+        var lv = tKva.concat(tKw).filter(isNum);
+        drawChart('chartLoad', {
+          isEmpty: !lv.length, yMin: 0, dec: 1,
+          yMax: Math.ceil(((lv.length ? Math.max(PLN_KVA, Math.max.apply(null, lv)) : PLN_KVA) * 1.1) / 100) * 100,
+          refs: [{ v: PLN_KVA, c: '#ef4444' }],
+          series: [{ label: 'Total kVA', color: '#06b6d4', data: tKva }, { label: 'Total kW', color: '#10b981', data: tKw }]
+        });
+        function avg2(a, b) { var x = [a, b].filter(isNum); return x.length ? x.reduce(function (p, q) { return p + q; }, 0) / x.length : null; }
+        var vrs = HOURS.map(function (_, i) { return avg2(p1[i].vrs, p2[i].vrs); });
+        var vst = HOURS.map(function (_, i) { return avg2(p1[i].vst, p2[i].vst); });
+        var vtr = HOURS.map(function (_, i) { return avg2(p1[i].vtr, p2[i].vtr); });
+        drawChart('chartVoltage', {
+          isEmpty: !vrs.concat(vst, vtr).filter(isNum).length, yMin: 340, yMax: 420, dec: 1,
+          refs: [{ v: 361, c: '#94a3b8' }, { v: 399, c: '#94a3b8' }],
+          series: [{ label: 'VRS', color: '#ef4444', data: vrs }, { label: 'VST', color: '#eab308', data: vst }, { label: 'VTR', color: '#06b6d4', data: vtr }]
+        });
+        var ir = HOURS.map(function (_, i) { return (isNum(p1[i].ir) || isNum(p2[i].ir)) ? (p1[i].ir || 0) + (p2[i].ir || 0) : null; });
+        var isA = HOURS.map(function (_, i) { return (isNum(p1[i].is) || isNum(p2[i].is)) ? (p1[i].is || 0) + (p2[i].is || 0) : null; });
+        var it = HOURS.map(function (_, i) { return (isNum(p1[i].it) || isNum(p2[i].it)) ? (p1[i].it || 0) + (p2[i].it || 0) : null; });
+        var cv = ir.concat(isA, it).filter(isNum);
+        drawChart('chartCurrent', {
+          isEmpty: !cv.length, yMin: 0, dec: 1,
+          yMax: Math.ceil(((cv.length ? Math.max.apply(null, cv) : 100) * 1.15) / 50) * 50,
+          series: [{ label: 'IR', color: '#ef4444', data: ir }, { label: 'IS', color: '#eab308', data: isA }, { label: 'IT', color: '#06b6d4', data: it }]
+        });
+        var pf1 = p1.map(function (r) { return r.pf; }), pf2 = p2.map(function (r) { return r.pf; });
+        var pfAmr = state.data.amr.map(function (r) { return r.cos; });
+        drawChart('chartPf', {
+          isEmpty: !pf1.concat(pf2, pfAmr).filter(isNum).length, yMin: 0.6, yMax: 1.0, dec: 2,
+          refs: [{ v: 0.85, c: '#ef4444' }],
+          series: [{ label: 'PF P1', color: '#10b981', data: pf1 }, { label: 'PF P2', color: '#818cf8', data: pf2 }, { label: 'AMR Cos φ', color: '#eab308', data: pfAmr }]
+        });
+        var d1 = calcDeltas(p1, 'pdtr1').deltas, d2 = calcDeltas(p2, 'pdtr2').deltas;
+        var dt = HOURS.map(function (_, i) { var x = [d1[i], d2[i]].filter(isNum); return x.length ? x.reduce(function (a, b) { return a + b; }, 0) : null; });
+        var kv = d1.concat(d2, dt).filter(isNum);
+        drawChart('chartKwh', {
+          isEmpty: !kv.length, yMin: 0, dec: 1,
+          yMax: Math.ceil(((kv.length ? Math.max(50, Math.max.apply(null, kv)) : 100) * 1.15) / 50) * 50,
+          series: [{ type: 'bar', label: 'PDTR 1', color: 'rgba(16,185,129,0.75)', data: d1 }, { type: 'bar', label: 'PDTR 2', color: 'rgba(129,140,248,0.75)', data: d2 }, { label: 'Total kWh', color: '#06b6d4', data: dt }]
+        });
+        var amrD = calcAmrDeltas();
+        var amrVals = amrD.wbp.deltas.concat(amrD.lwbp.deltas, amrD.total.deltas, amrD.kvarh.deltas).filter(isNum);
+        drawChart('chartAmr', {
+          isEmpty: !amrVals.length, yMin: 0, dec: 1,
+          yMax: Math.ceil(((amrVals.length ? Math.max(50, Math.max.apply(null, amrVals)) : 100) * 1.15) / 50) * 50,
+          series: [
+            { type: 'bar', label: 'Δ WBP', color: 'rgba(234,179,8,0.82)', data: amrD.wbp.deltas },
+            { type: 'bar', label: 'Δ LWBP', color: 'rgba(6,182,212,0.8)', data: amrD.lwbp.deltas },
+            { type: 'bar', label: 'Δ kVArh', color: 'rgba(239,68,68,0.8)', data: amrD.kvarh.deltas },
+            { label: 'Δ Total kWh', color: '#10b981', data: amrD.total.deltas }
+          ]
+        });
+      }
+
+      /* -------------------- INPUT TAB -------------------- */
+      function renderHourStrip() {
+        var strip = byId('hourStrip'); if (!strip) return;
+        strip.innerHTML = HOURS.map(function (h, i) {
+          var filled = isSlotFilled(state.data.pdtr1[i]) || isSlotFilled(state.data.pdtr2[i]) || isAmrFilled(state.data.amr[i]);
+          return '<button type="button" class="hour-pill' + (i === state.activeHourIdx ? ' active' : '') + (filled ? ' filled' : '') + '" data-hidx="' + i + '"><span>' + h + '</span><span class="status-dot"></span></button>';
+        }).join('');
+        strip.querySelectorAll('.hour-pill').forEach(function (btn) {
+          btn.addEventListener('click', function () { state.activeHourIdx = parseInt(btn.getAttribute('data-hidx'), 10) || 0; renderInputTab(); });
+        });
+      }
+
+      function valAttr(v) { return isNum(v) ? String(v) : ''; }
+
+      function buildUnitFormHtml(unit) {
+        var is1 = unit === 'pdtr1';
+        var label = is1 ? 'Panel PDTR 1 (Trafo 1 — 800 kVA)' : 'Panel PDTR 2 (Trafo 2 — 800 kVA)';
+        var r = state.data[unit][state.activeHourIdx];
+        var ct = getCt(unit);
+        var act = Array.isArray(r.capSteps) ? r.capSteps : [];
+        var hid = (state.mobileUnit !== unit) ? ' mobile-hidden' : '';
+
+        var stepsHtml = '';
+        for (var s = 1; s <= 12; s++) {
+          var on = act.indexOf(s) !== -1;
+          stepsHtml += '<button type="button" class="step-btn' + (on ? (is1 ? ' on-p1' : ' on-p2') : '') + '" data-unit="' + unit + '" data-step="' + s + '">' +
+            '<span class="s-num">' + s + '</span><span class="s-st">' + (on ? 'ON' : 'OFF') + '</span></button>';
+        }
+
+        return '<div class="card unit-form-card ' + (is1 ? 'unit-card-p1' : 'unit-card-p2') + hid + '">' +
+          '<div class="card-header" style="margin-bottom:8px;">' +
+            '<div><div class="card-title">' + label + '</div><div class="card-sub">Jam: <strong class="mono">' + HOURS[state.activeHourIdx] + '</strong> &bull; Petugas: <strong id="calc-by-' + unit + '" class="c-cyan">' + escHtml(r.updatedBy || '—') + '</strong></div></div>' +
+            '<div style="display:flex;align-items:center;gap:5px;"><span style="font-size:10px;color:var(--text-muted);">CT/PT:</span>' +
+            '<input type="number" inputmode="decimal" data-ct="' + unit + '" value="' + ct + '" min="1" step="1" style="width:58px;padding:4px 6px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-family:var(--font-mono);font-size:12px;text-align:right;"></div>' +
+          '</div>' +
+
+          '<div class="input-grid-3">' +
+            '<div class="field"><label>V<sub>RS</sub> (V)</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="vrs" value="' + valAttr(r.vrs) + '" placeholder="—"></div>' +
+            '<div class="field"><label>V<sub>ST</sub> (V)</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="vst" value="' + valAttr(r.vst) + '" placeholder="—"></div>' +
+            '<div class="field"><label>V<sub>TR</sub> (V)</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="vtr" value="' + valAttr(r.vtr) + '" placeholder="—"></div>' +
+          '</div>' +
+          '<div class="calc-bar"><span>V<sub>avg</sub>: <strong id="calc-vavg-' + unit + '" class="c-cyan">—</strong> V</span><span>V<sub>unb</sub>: <strong id="calc-vunb-' + unit + '">—</strong></span></div>' +
+
+          '<div class="section-sep input-grid-3">' +
+            '<div class="field"><label>I<sub>R</sub> (A)</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="ir" value="' + valAttr(r.ir) + '" placeholder="—"></div>' +
+            '<div class="field"><label>I<sub>S</sub> (A)</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="is" value="' + valAttr(r.is) + '" placeholder="—"></div>' +
+            '<div class="field"><label>I<sub>T</sub> (A)</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="it" value="' + valAttr(r.it) + '" placeholder="—"></div>' +
+          '</div>' +
+          '<div class="calc-bar"><span>I<sub>avg</sub>: <strong id="calc-iavg-' + unit + '" class="c-cyan">—</strong> A</span><span>I<sub>unb</sub>: <strong id="calc-iunb-' + unit + '">—</strong></span></div>' +
+
+          '<div class="section-sep input-grid-2">' +
+            '<div class="field"><label>kW</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="kw" value="' + valAttr(r.kw) + '" placeholder="—"></div>' +
+            '<div class="field"><label>kVAR</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="kvar" value="' + valAttr(r.kvar) + '" placeholder="—"></div>' +
+            '<div class="field"><label>PF (Cos &phi;)</label><input type="number" inputmode="decimal" step="0.01" min="0" max="1" data-u="' + unit + '" data-f="pf" value="' + valAttr(r.pf) + '" placeholder="—"></div>' +
+            '<div class="field"><label>Hz</label><input type="number" inputmode="decimal" step="0.01" data-u="' + unit + '" data-f="hz" value="' + valAttr(r.hz) + '" placeholder="50"></div>' +
+          '</div>' +
+          '<div class="calc-bar"><span>kVA: <strong id="calc-kva-' + unit + '" class="c-cyan">—</strong></span><span>Trafo: <strong id="calc-tpct-' + unit + '">—</strong></span></div>' +
+
+          '<div class="section-sep field"><label>Stand kWh Meter</label><input type="number" inputmode="decimal" step="0.1" data-u="' + unit + '" data-f="kwh" value="' + valAttr(r.kwh) + '" placeholder="Stand kWh"></div>' +
+          '<div class="calc-bar"><span>&Delta; kWh jam ini: <strong id="calc-dkwh-' + unit + '" class="c-ok">—</strong></span></div>' +
+
+          '<div class="section-sep">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+              '<strong style="font-size:12px;">Cap Bank (Pilih Step ON Acak 1–12)</strong>' +
+              '<div style="display:flex;gap:4px;">' +
+                '<button type="button" class="btn btn-sm btn-success" data-cap-all="' + unit + '">Semua ON</button>' +
+                '<button type="button" class="btn btn-sm btn-danger" data-cap-none="' + unit + '">Reset OFF</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="step-grid">' + stepsHtml + '</div>' +
+            '<div class="calc-bar" style="flex-direction:column;align-items:flex-start;gap:3px;">' +
+              '<span>Aktif: <strong id="calc-caplist-' + unit + '" class="c-ok">—</strong></span>' +
+              '<span>Nameplate: <strong id="calc-capnom-' + unit + '" class="c-cyan">0 kVAR @525V</strong></span>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function buildAmrFormHtml() {
+        var r = state.data.amr[state.activeHourIdx];
+        var ct = getCt('amr');
+        var hid = (state.mobileUnit !== 'amr') ? ' mobile-hidden' : '';
+
+        return '<div class="card unit-form-card unit-card-amr' + hid + '">' +
+          '<div class="card-header" style="margin-bottom:8px;">' +
+            '<div>' +
+              '<div class="card-title">AMR (Auto Meter Reading) PLN — 1.380 kVA</div>' +
+              '<div class="card-sub">Jam: <strong class="mono">' + HOURS[state.activeHourIdx] + '</strong> &bull; Petugas: <strong id="calc-by-amr" class="c-cyan">' + escHtml(r.updatedBy || '—') + '</strong></div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" id="btnAmrAutoTotal" class="btn btn-sm btn-gold">Total = WBP+LWBP</button>' +
+              '<div style="display:flex;align-items:center;gap:5px;"><span style="font-size:10px;color:var(--text-muted);">CT/PT AMR:</span>' +
+              '<input type="number" inputmode="decimal" data-ct="amr" value="' + ct + '" min="1" step="1" style="width:58px;padding:4px 6px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-family:var(--font-mono);font-size:12px;text-align:right;"></div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="amr-fields-grid">' +
+            '<div class="field"><label>Cos &phi; (PF AMR)</label><input type="number" inputmode="decimal" step="0.01" min="0" max="1" data-amr="cos" value="' + valAttr(r.cos) + '" placeholder="—"></div>' +
+            '<div class="field"><label>Stand WBP (kWh)</label><input type="number" inputmode="decimal" step="0.1" data-amr="wbp" value="' + valAttr(r.wbp) + '" placeholder="—"></div>' +
+            '<div class="field"><label>Stand LWBP (kWh)</label><input type="number" inputmode="decimal" step="0.1" data-amr="lwbp" value="' + valAttr(r.lwbp) + '" placeholder="—"></div>' +
+            '<div class="field"><label>Stand Total (kWh)</label><input type="number" inputmode="decimal" step="0.1" id="inpAmrTotal" data-amr="total" value="' + valAttr(r.total) + '" placeholder="Auto"></div>' +
+            '<div class="field"><label>Stand kVArh (kVAR)</label><input type="number" inputmode="decimal" step="0.1" data-amr="kvarh" value="' + valAttr(r.kvarh) + '" placeholder="—"></div>' +
+          '</div>' +
+
+          '<div class="calc-bar">' +
+            '<span>&Delta; WBP: <strong id="calc-amr-dwbp" class="c-warn">—</strong></span>' +
+            '<span>&Delta; LWBP: <strong id="calc-amr-dlwbp" class="c-cyan">—</strong></span>' +
+            '<span>&Delta; Total kWh: <strong id="calc-amr-dtot" class="c-ok">—</strong></span>' +
+            '<span>&Delta; kVArh: <strong id="calc-amr-dkvarh" class="c-crit">—</strong></span>' +
+            '<span>Rasio kVArh/kWh: <strong id="calc-amr-ratio">—</strong></span>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function updateUnitCalcs(unit) {
+        var r = state.data[unit][state.activeHourIdx];
+        var vavg = calcVavg(r), vunb = calcVunb(r), iavg = calcIavg(r), iunb = calcIunb(r), kva = calcKva(r);
+        setText('calc-by-' + unit, r.updatedBy || '—');
+        setText('calc-vavg-' + unit, isNum(vavg) ? vavg.toFixed(1) : '—');
+        setText('calc-vunb-' + unit, isNum(vunb) ? vunb.toFixed(2) + '%' : '—');
+        setText('calc-iavg-' + unit, isNum(iavg) ? iavg.toFixed(1) : '—');
+        setText('calc-iunb-' + unit, isNum(iunb) ? iunb.toFixed(1) + '%' : '—');
+        setText('calc-kva-' + unit, isNum(kva) ? kva.toFixed(1) : '—');
+        setText('calc-tpct-' + unit, isNum(kva) ? ((kva / TRAFO_KVA) * 100).toFixed(1) + '%' : '—');
+        var dInfo = calcDeltas(state.data[unit], unit);
+        var dk = dInfo.deltas[state.activeHourIdx];
+        setText('calc-dkwh-' + unit, isNum(dk) ? dk.toFixed(1) + ' kWh' : '—');
+        var act = Array.isArray(r.capSteps) ? r.capSteps : [];
+        setText('calc-caplist-' + unit, act.length ? act.length + '/12: ' + act.join(', ') : 'OFF (0/12)');
+        setText('calc-capnom-' + unit, (act.length * 50) + ' kVAR @525V');
+      }
+
+      function updateAmrCalcs() {
+        var r = state.data.amr[state.activeHourIdx];
+        setText('calc-by-amr', r.updatedBy || '—');
+        var d = calcAmrDeltas();
+        var i = state.activeHourIdx;
+        var dw = d.wbp.deltas[i], dl = d.lwbp.deltas[i], dt = d.total.deltas[i], dk = d.kvarh.deltas[i];
+        setText('calc-amr-dwbp', isNum(dw) ? dw.toFixed(1) + ' kWh' : '—');
+        setText('calc-amr-dlwbp', isNum(dl) ? dl.toFixed(1) + ' kWh' : '—');
+        setText('calc-amr-dtot', isNum(dt) ? dt.toFixed(1) + ' kWh' : '—');
+        setText('calc-amr-dkvarh', isNum(dk) ? dk.toFixed(1) + ' kVArh' : '—');
+        var rEl = byId('calc-amr-ratio');
+        if (rEl) {
+          if (isNum(dk) && isNum(dt) && dt > 0) {
+            var ratio = dk / dt;
+            rEl.textContent = ratio.toFixed(2) + (ratio > 0.62 ? ' (DENDA)' : ' (AMAN)');
+            rEl.className = ratio > 0.62 ? 'c-crit' : 'c-ok';
+          } else {
+            rEl.textContent = '—';
+            rEl.className = '';
+          }
+        }
+      }
+
+      function renderInputTab() {
+        renderHourStrip();
+        setText('inputHourBadge', HOURS[state.activeHourIdx]);
+        var b1 = byId('btnMobUnit1'), b2 = byId('btnMobUnit2'), ba = byId('btnMobUnitAmr');
+        if (b1 && b2 && ba) {
+          b1.className = 'panel-toggle-btn' + (state.mobileUnit === 'pdtr1' ? ' active-p1' : '');
+          b2.className = 'panel-toggle-btn' + (state.mobileUnit === 'pdtr2' ? ' active-p2' : '');
+          ba.className = 'panel-toggle-btn' + (state.mobileUnit === 'amr' ? ' active-amr' : '');
+        }
+        var grid = byId('inputPanelsGrid'); if (!grid) return;
+        grid.innerHTML = buildUnitFormHtml('pdtr1') + buildUnitFormHtml('pdtr2') + buildAmrFormHtml();
+        updateUnitCalcs('pdtr1'); updateUnitCalcs('pdtr2'); updateAmrCalcs();
+
+        grid.querySelectorAll('input[data-u]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var u = inp.getAttribute('data-u'), f = inp.getAttribute('data-f');
+            state.data[u][state.activeHourIdx][f] = toNum(inp.value);
+            state.data[u][state.activeHourIdx].updatedBy = getEditorTag();
+            saveDay(); updateUnitCalcs(u); renderHourStrip(); renderKPIs(); renderScada(); renderCharts(); renderAnalysis();
+          });
+        });
+        grid.querySelectorAll('input[data-amr]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var f = inp.getAttribute('data-amr');
+            state.data.amr[state.activeHourIdx][f] = toNum(inp.value);
+            state.data.amr[state.activeHourIdx].updatedBy = getEditorTag();
+            saveDay(); updateAmrCalcs(); renderHourStrip(); renderKPIs(); renderScada(); renderCharts(); renderAnalysis();
+          });
+        });
+        var btnAutoTot = byId('btnAmrAutoTotal');
+        if (btnAutoTot) {
+          btnAutoTot.addEventListener('click', function () {
+            var r = state.data.amr[state.activeHourIdx];
+            if (isNum(r.wbp) || isNum(r.lwbp)) {
+              r.total = (r.wbp || 0) + (r.lwbp || 0);
+              r.updatedBy = getEditorTag();
+              var elT = byId('inpAmrTotal'); if (elT) elT.value = String(r.total);
+              saveDay(); updateAmrCalcs(); renderKPIs(); renderScada(); renderCharts(); renderAnalysis();
+              showToast('Stand Total AMR diisi: ' + r.total);
+            } else {
+              showToast('Isi WBP atau LWBP terlebih dahulu');
+            }
+          });
+        }
+        grid.querySelectorAll('input[data-ct]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var u = inp.getAttribute('data-ct'), v = parseFloat(inp.value);
+            var key = u === 'pdtr1' ? 'ctRatio1' : (u === 'pdtr2' ? 'ctRatio2' : 'ctRatioAmr');
+            state.data.meta[key] = (Number.isFinite(v) && v > 0) ? v : 1;
+            saveDay();
+            if (u === 'amr') updateAmrCalcs(); else updateUnitCalcs(u);
+            renderKPIs(); renderCharts(); renderAnalysis();
+          });
+        });
+        grid.querySelectorAll('.step-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var u = btn.getAttribute('data-unit'), st = parseInt(btn.getAttribute('data-step'), 10);
+            var row = state.data[u][state.activeHourIdx];
+            if (!Array.isArray(row.capSteps)) row.capSteps = [];
+            var pos = row.capSteps.indexOf(st);
+            if (pos === -1) row.capSteps.push(st); else row.capSteps.splice(pos, 1);
+            row.capSteps.sort(function (a, b) { return a - b; });
+            row.updatedBy = getEditorTag();
+            saveDay(); renderInputTab(); renderScada(); renderAnalysis();
+          });
+        });
+        grid.querySelectorAll('[data-cap-all]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var u = btn.getAttribute('data-cap-all');
+            state.data[u][state.activeHourIdx].capSteps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            state.data[u][state.activeHourIdx].updatedBy = getEditorTag();
+            saveDay(); renderInputTab(); renderScada(); renderAnalysis();
+          });
+        });
+        grid.querySelectorAll('[data-cap-none]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var u = btn.getAttribute('data-cap-none');
+            state.data[u][state.activeHourIdx].capSteps = [];
+            state.data[u][state.activeHourIdx].updatedBy = getEditorTag();
+            saveDay(); renderInputTab(); renderScada(); renderAnalysis();
+          });
+        });
+      }
+
+      /* -------------------- ANALYSIS -------------------- */
+      function renderAnalysis() {
+        var grid = byId('analysisGrid'); if (!grid) return;
+        var p1 = state.data.pdtr1, p2 = state.data.pdtr2;
+        var d1 = calcDeltas(p1, 'pdtr1'), d2 = calcDeltas(p2, 'pdtr2');
+        var amrD = calcAmrDeltas();
+
+        var peakKva = null, peakH = '—', maxT1 = null, maxT2 = null;
+        var vList = [], maxVunb = null, maxIunb = null, pfList = [], cap1 = [], cap2 = [];
+
+        for (var i = 0; i < HOURS.length; i++) {
+          var k1 = calcKva(p1[i]), k2 = calcKva(p2[i]);
+          if (isNum(k1) || isNum(k2)) { var tk = (k1 || 0) + (k2 || 0); if (peakKva === null || tk > peakKva) { peakKva = tk; peakH = HOURS[i]; } }
+          if (isNum(k1)) maxT1 = Math.max(maxT1 || 0, (k1 / TRAFO_KVA) * 100);
+          if (isNum(k2)) maxT2 = Math.max(maxT2 || 0, (k2 / TRAFO_KVA) * 100);
+          [p1[i].vrs, p1[i].vst, p1[i].vtr, p2[i].vrs, p2[i].vst, p2[i].vtr].forEach(function (v) { if (isNum(v)) vList.push(v); });
+          var vu1 = calcVunb(p1[i]), vu2 = calcVunb(p2[i]);
+          if (isNum(vu1) && (maxVunb === null || vu1 > maxVunb)) maxVunb = vu1;
+          if (isNum(vu2) && (maxVunb === null || vu2 > maxVunb)) maxVunb = vu2;
+          var iu1 = calcIunb(p1[i]), iu2 = calcIunb(p2[i]);
+          if (isNum(iu1) && (maxIunb === null || iu1 > maxIunb)) maxIunb = iu1;
+          if (isNum(iu2) && (maxIunb === null || iu2 > maxIunb)) maxIunb = iu2;
+          if (isNum(p1[i].pf)) pfList.push(p1[i].pf);
+          if (isNum(p2[i].pf)) pfList.push(p2[i].pf);
+          if (Array.isArray(p1[i].capSteps) && p1[i].capSteps.length) cap1.push(HOURS[i] + ': Step ' + p1[i].capSteps.join(','));
+          if (Array.isArray(p2[i].capSteps) && p2[i].capSteps.length) cap2.push(HOURS[i] + ': Step ' + p2[i].capSteps.join(','));
+        }
+        var s1 = d1.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var s2 = d2.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var sPdtr = s1 + s2;
+        var hasKwh = d1.deltas.some(isNum) || d2.deltas.some(isNum);
+
+        var amrWbp = amrD.wbp.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var amrLwbp = amrD.lwbp.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var amrTot = amrD.total.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var amrKvarh = amrD.kvarh.deltas.filter(isNum).reduce(function (a, b) { return a + b; }, 0);
+        var hasAmr = amrD.total.deltas.some(isNum) || amrD.kvarh.deltas.some(isNum);
+        var limitKvarh = 0.62 * amrTot;
+        var isAmrPenalty = hasAmr && amrTot > 0 && amrKvarh > limitKvarh;
+        var lossesHtml = (hasAmr && hasKwh && amrTot > 0)
+          ? '<br>Losses AMR vs PDTR (1+2): <strong>' + fmt(amrTot - sPdtr, 1) + ' kWh (' + (((amrTot - sPdtr) / amrTot) * 100).toFixed(2) + '%)</strong>.'
+          : '';
+
+        var cards = [
+          { t: '1. Beban Trafo (2x 800 kVA) & PLN (1.380 kVA)', b: peakKva === null ? 'KOSONG' : (peakKva > PLN_KVA ? 'OVER PLN' : (peakKva > 1173 ? 'TINGGI' : 'AMAN')), c: peakKva === null ? 'badge-info' : (peakKva > PLN_KVA ? 'badge-crit' : (peakKva > 1173 ? 'badge-warn' : 'badge-ok')),
+            p: peakKva === null ? 'Belum ada data beban.' : 'Puncak: <strong>' + fmt(peakKva, 1) + ' kVA</strong> (' + ((peakKva / PLN_KVA) * 100).toFixed(1) + '% PLN) jam <strong>' + peakH + '</strong>.<br>Max Trafo 1: <strong>' + (maxT1 !== null ? maxT1.toFixed(1) + '%' : '—') + '</strong> | Trafo 2: <strong>' + (maxT2 !== null ? maxT2.toFixed(1) + '%' : '—') + '</strong>.' },
+          { t: '2. Unbalance Tegangan & Arus 3-Fasa', b: (!vList.length && maxIunb === null) ? 'KOSONG' : ((maxVunb > 2 || maxIunb > 10) ? 'PERHATIAN' : 'SEIMBANG'), c: (!vList.length && maxIunb === null) ? 'badge-info' : ((maxVunb > 3 || maxIunb > 10) ? 'badge-crit' : 'badge-ok'),
+            p: 'Max Voltage Unbalance: <strong>' + (maxVunb !== null ? maxVunb.toFixed(2) + '%' : '—') + '</strong> (Batas &le; 2%).<br>Max Current Unbalance: <strong>' + (maxIunb !== null ? maxIunb.toFixed(1) + '%' : '—') + '</strong> (Batas &le; 10%).' },
+          { t: '3. Power Factor & Rekap Step Cap Bank', b: !pfList.length ? 'KOSONG' : (Math.min.apply(null, pfList) < 0.85 ? 'DENDA <0.85' : 'AMAN'), c: !pfList.length ? 'badge-info' : (Math.min.apply(null, pfList) < 0.85 ? 'badge-crit' : 'badge-ok'),
+            p: (!pfList.length ? 'Belum ada data PF.' : 'PF rata-rata: <strong>' + (pfList.reduce(function (a, b) { return a + b; }, 0) / pfList.length).toFixed(2) + '</strong> | min: <strong>' + Math.min.apply(null, pfList).toFixed(2) + '</strong>.') +
+               '<br><strong>Cap P1:</strong> ' + (cap1.length ? cap1.join(' | ') : 'Tidak ada') +
+               '<br><strong>Cap P2:</strong> ' + (cap2.length ? cap2.join(' | ') : 'Tidak ada') },
+          { t: '4. Evaluasi AMR PLN & Losses vs PDTR', b: !hasAmr ? 'KOSONG' : (isAmrPenalty ? 'RISIKO DENDA' : 'BEBAS DENDA'), c: !hasAmr ? 'badge-info' : (isAmrPenalty ? 'badge-crit' : 'badge-ok'),
+            p: !hasAmr ? 'Belum ada minimal 2 data Stand AMR PLN.'
+              : '&Delta; WBP: <strong>' + fmt(amrWbp, 1) + '</strong> | &Delta; LWBP: <strong>' + fmt(amrLwbp, 1) + '</strong> | &Delta; Total: <strong>' + fmt(amrTot, 1) + ' kWh</strong>.' +
+                '<br>&Delta; kVArh: <strong>' + fmt(amrKvarh, 1) + ' kVArh</strong> (Batas bebas denda 0,62&times;kWh = <strong>' + fmt(limitKvarh, 1) + '</strong>).' +
+                lossesHtml }
+        ];
+        grid.innerHTML = cards.map(function (c) {
+          return '<div class="analysis-card"><div class="kpi-top"><strong style="font-size:13px;">' + c.t + '</strong><span class="badge ' + c.c + '">' + c.b + '</span></div><p>' + c.p + '</p></div>';
+        }).join('');
+      }
+
+      /* -------------------- HISTORY, CSV & BACKUP -------------------- */
+      function renderHistory() {
+        var list = byId('historyList'); if (!list) return;
+        var dates = allDateList();
+        var admin = isAdmin();
+        setBadge('historyCount', dates.length + ' TANGGAL', 'badge-info');
+        if (!dates.length) { list.innerHTML = '<p class="c-muted" style="font-size:12px;">Belum ada tanggal tersimpan.</p>'; return; }
+        list.innerHTML = dates.map(function (d) {
+          var cur = d === state.currentDate;
+          return '<div class="history-item' + (cur ? ' current' : '') + '"><div><strong class="mono">' + d + '</strong> ' + (cur ? '<span class="badge badge-info">AKTIF</span>' : '') + '</div>' +
+            '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-sm" data-open="' + d + '">Buka</button>' +
+            (admin ? '<button type="button" class="btn btn-sm btn-danger" data-del="' + d + '">Hapus</button>' : '') + '</div></div>';
+        }).join('');
+        list.querySelectorAll('[data-open]').forEach(function (b) {
+          b.addEventListener('click', function () { loadDate(b.getAttribute('data-open')); switchTab('home'); showToast('Membuka ' + state.currentDate); });
+        });
+        list.querySelectorAll('[data-del]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (!isAdmin()) return;
+            var d = b.getAttribute('data-del');
+            openConfirm('Hapus Riwayat', 'Hapus seluruh data tanggal ' + d + ' (lokal & RTDB)?', function () {
+              sDel(STORAGE_PREFIX + d);
+              removeDayFromRtdb(d);
+              if (d === state.currentDate) loadDate(getTodayStr()); else renderHistory();
+              showToast('Riwayat dihapus');
+            });
+          });
+        });
+      }
+      function downloadFile(name, content, mime) {
+        try {
+          var blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000); return true;
+        } catch (e) { showToast('Download tidak didukung di lingkungan ini'); return false; }
+      }
+      function exportCsv() {
+        var d1 = calcDeltas(state.data.pdtr1, 'pdtr1'), d2 = calcDeltas(state.data.pdtr2, 'pdtr2');
+        var amrD = calcAmrDeltas();
+        var ct1 = getCt('pdtr1'), ct2 = getCt('pdtr2'), ctAmr = getCt('amr');
+
+        var header = [
+          'tanggal', 'jam',
+          'pdtr1_ct_pt', 'pdtr1_vrs', 'pdtr1_vst', 'pdtr1_vtr', 'pdtr1_vavg', 'pdtr1_vunb_pct', 'pdtr1_ir', 'pdtr1_is', 'pdtr1_it', 'pdtr1_kw', 'pdtr1_kvar', 'pdtr1_kva', 'pdtr1_pf', 'pdtr1_hz', 'pdtr1_kwh', 'pdtr1_dkwh', 'pdtr1_capSteps', 'pdtr1_updatedBy',
+          'pdtr2_ct_pt', 'pdtr2_vrs', 'pdtr2_vst', 'pdtr2_vtr', 'pdtr2_vavg', 'pdtr2_vunb_pct', 'pdtr2_ir', 'pdtr2_is', 'pdtr2_it', 'pdtr2_kw', 'pdtr2_kvar', 'pdtr2_kva', 'pdtr2_pf', 'pdtr2_hz', 'pdtr2_kwh', 'pdtr2_dkwh', 'pdtr2_capSteps', 'pdtr2_updatedBy',
+          'amr_ct_pt', 'amr_cos', 'amr_wbp', 'amr_lwbp', 'amr_total', 'amr_kvarh', 'amr_d_wbp', 'amr_d_lwbp', 'amr_d_total', 'amr_d_kvarh', 'amr_updatedBy'
+        ];
+        var rows = [header.join(',')];
+
+        for (var i = 0; i < HOURS.length; i++) {
+          var r1 = state.data.pdtr1[i], r2 = state.data.pdtr2[i], ra = state.data.amr[i];
+          var va1 = calcVavg(r1), vu1 = calcVunb(r1), kva1 = calcKva(r1);
+          var va2 = calcVavg(r2), vu2 = calcVunb(r2), kva2 = calcKva(r2);
+          var totEff = getAmrTotalEff(ra);
+          rows.push([
+            state.currentDate, HOURS[i],
+            ct1, isNum(r1.vrs) ? r1.vrs : '', isNum(r1.vst) ? r1.vst : '', isNum(r1.vtr) ? r1.vtr : '',
+            isNum(va1) ? va1.toFixed(1) : '', isNum(vu1) ? vu1.toFixed(2) : '',
+            isNum(r1.ir) ? r1.ir : '', isNum(r1.is) ? r1.is : '', isNum(r1.it) ? r1.it : '',
+            isNum(r1.kw) ? r1.kw : '', isNum(r1.kvar) ? r1.kvar : '', isNum(kva1) ? kva1.toFixed(1) : '',
+            isNum(r1.pf) ? r1.pf : '', isNum(r1.hz) ? r1.hz : '',
+            isNum(r1.kwh) ? r1.kwh : '', isNum(d1.deltas[i]) ? d1.deltas[i].toFixed(1) : '',
+            (Array.isArray(r1.capSteps) && r1.capSteps.length) ? r1.capSteps.join(';') : '',
+            (r1.updatedBy || '').replace(/,/g, ' '),
+            ct2, isNum(r2.vrs) ? r2.vrs : '', isNum(r2.vst) ? r2.vst : '', isNum(r2.vtr) ? r2.vtr : '',
+            isNum(va2) ? va2.toFixed(1) : '', isNum(vu2) ? vu2.toFixed(2) : '',
+            isNum(r2.ir) ? r2.ir : '', isNum(r2.is) ? r2.is : '', isNum(r2.it) ? r2.it : '',
+            isNum(r2.kw) ? r2.kw : '', isNum(r2.kvar) ? r2.kvar : '', isNum(kva2) ? kva2.toFixed(1) : '',
+            isNum(r2.pf) ? r2.pf : '', isNum(r2.hz) ? r2.hz : '',
+            isNum(r2.kwh) ? r2.kwh : '', isNum(d2.deltas[i]) ? d2.deltas[i].toFixed(1) : '',
+            (Array.isArray(r2.capSteps) && r2.capSteps.length) ? r2.capSteps.join(';') : '',
+            (r2.updatedBy || '').replace(/,/g, ' '),
+            ctAmr, isNum(ra.cos) ? ra.cos : '', isNum(ra.wbp) ? ra.wbp : '', isNum(ra.lwbp) ? ra.lwbp : '',
+            isNum(totEff) ? totEff : '', isNum(ra.kvarh) ? ra.kvarh : '',
+            isNum(amrD.wbp.deltas[i]) ? amrD.wbp.deltas[i].toFixed(1) : '',
+            isNum(amrD.lwbp.deltas[i]) ? amrD.lwbp.deltas[i].toFixed(1) : '',
+            isNum(amrD.total.deltas[i]) ? amrD.total.deltas[i].toFixed(1) : '',
+            isNum(amrD.kvarh.deltas[i]) ? amrD.kvarh.deltas[i].toFixed(1) : '',
+            (ra.updatedBy || '').replace(/,/g, ' ')
+          ].join(','));
+        }
+        if (downloadFile('pdtr_amr_' + state.currentDate + '.csv', rows.join('\n'), 'text/csv;charset=utf-8;')) showToast('Export CSV berhasil');
+      }
+      function backupJson() {
+        var out = {};
+        localDateKeys().forEach(function (d) {
+          var raw = sGet(STORAGE_PREFIX + d);
+          if (raw) { try { out[STORAGE_PREFIX + d] = normalizeDay(JSON.parse(raw)); } catch (e) {} }
+        });
+        if (downloadFile('backup_pdtr_amr_' + getTodayStr() + '.json', JSON.stringify(out, null, 2), 'application/json')) showToast('Backup JSON berhasil');
+      }
+      function restoreJson(e) {
+        if (!isAdmin()) { showToast('Akses ditolak: hanya Admin'); return; }
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var obj = JSON.parse(String(ev.target.result)), cnt = 0;
+            Object.keys(obj).forEach(function (k) {
+              if (k.indexOf(STORAGE_PREFIX) === 0 && obj[k] && typeof obj[k] === 'object') {
+                var dateKey = k.replace(STORAGE_PREFIX, '');
+                var norm = normalizeDay(obj[k]);
+                sSet(STORAGE_PREFIX + dateKey, JSON.stringify(norm));
+                writeDayToRtdb(dateKey, norm);
+                cnt++;
+              }
+            });
+            loadDate(state.currentDate); renderHistory(); showToast('Restore berhasil (' + cnt + ' tanggal)');
+          } catch (err) { showToast('File JSON tidak valid'); }
+        };
+        reader.readAsText(f); e.target.value = '';
+      }
+      function promptClear() {
+        if (!isAdmin()) { showToast('Akses ditolak: hanya Admin'); return; }
+        openConfirm('Kosongkan Hari Ini', 'Hapus seluruh input PDTR 1, PDTR 2 & AMR PLN pada tanggal ' + state.currentDate + '?', function () {
+          state.data = emptyDay(); saveDay(); renderAll(); showToast('Data hari ini dikosongkan');
+        });
+      }
+      function renderAll() { renderKPIs(); renderScada(); renderCharts(); renderInputTab(); renderAnalysis(); renderHistory(); renderUserMgmt(); }
+
+      /* -------------------- INIT -------------------- */
+      function init() {
+        setTimeout(function () {
+          var sp = byId('splashScreen');
+          if (sp) sp.classList.add('fade-out');
+        }, 2000);
+
+        getUsers();
+
+        var savedView = sGet(VIEW_MODE_KEY);
+        var defaultView = (savedView === 'mobile' || savedView === 'desktop') ? savedView : (window.innerWidth < 900 ? 'mobile' : 'desktop');
+        applyViewMode(defaultView, false);
+
+        byId('btnDismissRtdbErr').addEventListener('click', clearRtdbError);
+
+        byId('rtdbConfigForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!isAdmin()) return;
+          var dbUrl = (byId('cfgDatabaseUrl').value || '').trim();
+          var projId = (byId('cfgProjectId').value || '').trim() || 'ooz-project-25a87';
+          var apiKey = (byId('cfgApiKey').value || '').trim();
+          if (!dbUrl) { showToast('Database URL wajib diisi'); return; }
+          sSet(RTDB_CFG_KEY, JSON.stringify({ databaseURL: dbUrl, projectId: projId, apiKey: apiKey }));
+          populateRtdbConfigForm();
+          clearRtdbError();
+          initFirebaseRTDB();
+          showToast('Konfigurasi RTDB disimpan & menghubungkan ulang...');
+        });
+        byId('btnResetRtdbCfg').addEventListener('click', function () {
+          if (!isAdmin()) return;
+          sDel(RTDB_CFG_KEY);
+          populateRtdbConfigForm();
+          clearRtdbError();
+          initFirebaseRTDB();
+          showToast('Konfigurasi RTDB dikembalikan ke default');
+        });
+        byId('btnFlushQueue').addEventListener('click', function () {
+          if (!rtdbConnected) { showToast('Belum terhubung ke RTDB'); return; }
+          flushQueue();
+        });
+
+        byId('btnToggleLoginPw').addEventListener('click', function () {
+          var inp = byId('loginPassword');
+          if (inp) inp.type = (inp.type === 'password') ? 'text' : 'password';
+        });
+        byId('loginForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var uid = (byId('loginUserId').value || '').trim();
+          var pw = (byId('loginPassword').value || '').trim();
+          var users = getUsers();
+          var found = null;
+          for (var i = 0; i < users.length; i++) {
+            if (users[i].id === uid && String(users[i].password) === pw) { found = users[i]; break; }
+          }
+          if (!found) {
+            var err = byId('loginError'); if (err) err.classList.add('show');
+            return;
+          }
+          var errOk = byId('loginError'); if (errOk) errOk.classList.remove('show');
+          enterApp(found);
+          showToast('Selamat datang, ' + found.name);
+        });
+        byId('btnLogout').addEventListener('click', handleLogout);
+
+        byId('chkShowAllPw').addEventListener('change', function (e) {
+          state.showAllPw = !!e.target.checked;
+          renderUserMgmt();
+        });
+        byId('addUserForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!isAdmin()) return;
+          var uid = (byId('newUserId').value || '').trim().toLowerCase().replace(/\s+/g, '');
+          var name = (byId('newUserName').value || '').trim();
+          var role = byId('newUserRole').value === 'Admin' ? 'Admin' : 'User';
+          var pw = (byId('newUserPw').value || '').trim();
+          if (!uid || !name || !pw) { showToast('Lengkapi semua kolom user'); return; }
+          var users = getUsers();
+          for (var i = 0; i < users.length; i++) {
+            if (users[i].id === uid) { showToast('User ID "' + uid + '" sudah ada'); return; }
+          }
+          var newUser = { id: uid, name: name, role: role, password: pw };
+          users.push(newUser);
+          saveUsers(users);
+          writeUserToRtdb(newUser);
+          byId('addUserForm').reset();
+          renderUserMgmt();
+          showToast('User "' + uid + '" ditambahkan');
+        });
+
+        byId('pwModalCancel').addEventListener('click', function () {
+          state.editingPwUserId = null;
+          byId('pwModal').classList.remove('open');
+        });
+        byId('pwModalSave').addEventListener('click', function () {
+          var uid = state.editingPwUserId;
+          var newPw = (byId('pwModalInput').value || '').trim();
+          if (!uid || !newPw) { showToast('Password baru tidak boleh kosong'); return; }
+          var users = getUsers();
+          var updated = null;
+          for (var i = 0; i < users.length; i++) {
+            if (users[i].id === uid) { users[i].password = newPw; updated = users[i]; break; }
+          }
+          saveUsers(users);
+          if (updated) writeUserToRtdb(updated);
+          state.editingPwUserId = null;
+          byId('pwModal').classList.remove('open');
+          renderUserMgmt();
+          showToast('Password "' + uid + '" diperbarui');
+        });
+        byId('pwModal').addEventListener('click', function (e) { if (e.target === e.currentTarget) byId('pwModal').classList.remove('open'); });
+
+        byId('btnModeDesktop').addEventListener('click', function () { applyViewMode('desktop', true); });
+        byId('btnModeMobile').addEventListener('click', function () { applyViewMode('mobile', true); });
+
+        document.querySelectorAll('.top-tab-btn, .bottom-tab-btn').forEach(function (b) {
+          b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+        });
+        byId('dateSelector').addEventListener('change', function (e) { loadDate(e.target.value); });
+        byId('btnMobUnit1').addEventListener('click', function () { state.mobileUnit = 'pdtr1'; renderInputTab(); });
+        byId('btnMobUnit2').addEventListener('click', function () { state.mobileUnit = 'pdtr2'; renderInputTab(); });
+        byId('btnMobUnitAmr').addEventListener('click', function () { state.mobileUnit = 'amr'; renderInputTab(); });
+        byId('btnClearTodayTop').addEventListener('click', promptClear);
+        byId('btnClearHistory').addEventListener('click', promptClear);
+
+        byId('scadaSlider').addEventListener('input', function (e) { state.scadaHourIdx = parseInt(e.target.value, 10) || 0; renderScada(); });
+        byId('scadaDemoToggle').addEventListener('change', function (e) { state.scadaDemo = !!e.target.checked; renderScada(); });
+        byId('btnScadaPlay').addEventListener('click', function () {
+          var btn = byId('btnScadaPlay');
+          if (state.scadaTimer) { clearInterval(state.scadaTimer); state.scadaTimer = null; btn.innerHTML = '&#9654; Simulasi 24 Jam'; }
+          else { btn.innerHTML = '&#10074;&#10074; Jeda'; state.scadaTimer = setInterval(function () { state.scadaHourIdx = (state.scadaHourIdx + 1) % 12; renderScada(); }, 1200); }
+        });
+
+        byId('btnExportCsv').addEventListener('click', exportCsv);
+        byId('btnBackupJson').addEventListener('click', backupJson);
+        byId('inputRestoreJson').addEventListener('change', restoreJson);
+        byId('btnPrint').addEventListener('click', function () { try { window.print(); } catch (e) {} });
+
+        byId('modalCancel').addEventListener('click', closeConfirm);
+        byId('modalConfirm').addEventListener('click', function () { var fn = state.modalAction; closeConfirm(); if (typeof fn === 'function') fn(); });
+        byId('confirmModal').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeConfirm(); });
+
+        try {
+          window.addEventListener('online', function () { updateNetBadge(); flushQueue(); });
+          window.addEventListener('offline', updateNetBadge);
+          window.addEventListener('resize', function () { if (state.user) renderCharts(); });
+        } catch (e) {}
+
+        updateNetBadge();
+        initFirebaseRTDB();
+
+        var savedSess = sGet(SESSION_KEY);
+        if (savedSess) {
+          try {
+            var sessObj = JSON.parse(savedSess);
+            if (sessObj && sessObj.id) { enterApp(sessObj); return; }
+          } catch (e) {}
+        }
+        showLoginScreen();
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
